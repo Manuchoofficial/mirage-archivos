@@ -53,7 +53,7 @@
   function saveSettings() { S.savedAt = Date.now(); var sv0 = typeof App !== 'undefined' && (App.saver || (App.autoBase !== undefined ? { gfx: App.autoBase, fps: S.fps } : null)), g0 = S.gfx, f0 = S.fps, ag0 = S.autoGfx; if (sv0) { S.gfx = sv0.gfx; S.fps = sv0.fps; S.autoGfx = 0; } var js = JSON.stringify(S); if (sv0) { S.gfx = g0; S.fps = f0; S.autoGfx = ag0; } try { localStorage.setItem('usc.settings', js); } catch (e) { try { localStorage.removeItem('usc.photos'); localStorage.setItem('usc.settings', js); } catch (e2) { if (!saveSettings.warned && typeof toast === 'function') { saveSettings.warned = true; toast(T('NO SE PUDO GUARDAR', 'COULD NOT SAVE'), T('el navegador no tiene espacio', 'the browser is out of space')); } } } if (D.Portal) D.Portal.cloudSet('usc.settings', js); }
   // japonés: «第I章» (no «第 I ·»), separador «・» y sin cursiva falsa en los kanji
   // comillas de cada idioma: es «…», en y pt “…”, fr « … », de „…“, ja 「…」
-  function qt(x) { var l = S.lang === 'es' ? 'es' : (S.xl || 'en'); return l === 'es' ? '«' + x + '»' : l === 'fr' ? '« ' + x + ' »' : l === 'de' ? '„' + x + '“' : l === 'ja' ? '「' + x + '」' : '“' + x + '”'; }
+  function quoteL(x) { var l = S.lang === 'es' ? 'es' : (S.xl || 'en'); return l === 'es' ? '«' + x + '»' : l === 'fr' ? '« ' + x + ' »' : l === 'de' ? '„' + x + '“' : l === 'ja' ? '「' + x + '」' : '“' + x + '”'; }
   function isJa() { return S.lang !== 'es' && S.xl === 'ja'; }
   function chLbl(rn) { return isJa() ? '第' + rn + '章' : T('CAPÍTULO ', 'CHAPTER ') + rn; }
   function SEP() { return isJa() ? '・' : '  ·  '; }
@@ -1889,12 +1889,12 @@
       var RN = ['I', 'II', 'III', 'IV', 'V', 'VI', '✦'];
       spaced(g, this.opts.training ? T('ENTRENAMIENTO', 'TRAINING') : this.tutorialMatch ? T('TUTORIAL', 'TUTORIAL') : App.run && App.run.banner ? App.run.banner() : App.run && App.run.type === 'tourney' ? T('TORNEO LOCAL', 'LOCAL TOURNEY') : (this.mode === 'versus' ? T('DUELO  ·  ', 'DUEL  ·  ') + (STAGE_NAMES()[this.opts && this.opts.stage] || L(this.chap)) : (this.rematch ? T('REVANCHA  ·  ', 'REMATCH  ·  ') : '') + (this.chap.secret ? T('CAPÍTULO OCULTO', 'HIDDEN CHAPTER') : chLbl(RN[this.ch])) + '  ·  ' + (this.opts.lv !== undefined && hasRoad(this.ch) ? (this.opts.lv === LV_N - 1 ? T('JEFE', 'BOSS') : this.opts.lv === LV_N - 2 ? L(levelInfo(this.ch, this.opts.lv).trial) : T('DUELO ', 'DUEL ') + (this.opts.lv + 1) + ' / ' + LV_N) : L(this.chap))).toUpperCase(), W / 2, 34, 13, 'rgba(239,228,204,0.85)', 3.2);
       if (this.mode === 'story' && t > 0.9 && this.opts.road && this.opts.oneHit) { g.globalAlpha = a * clamp((t - 0.9) / 0.4, 0, 1); spaced(g, T('EL RIVAL CAE CON 2 CORTES  ·  TÚ AGUANTAS 4', 'THE RIVAL FALLS IN 2 CUTS  ·  YOU CAN TAKE 4'), W / 2, 150, 10, '#ffd9c8', 3, true); g.globalAlpha = a; }
-      if (this.mode === 'story' && t > 0.9 && !this.opts.training && !this.tutorialMatch && !App.run) { g.globalAlpha = a * clamp((t - 0.9) / 0.4, 0, 1); var qtx = qt(L(this.opts.road ? (this.f[1].C.quote || this.chap.quote) : this.chap.quote));
+      if (this.mode === 'story' && t > 0.9 && !this.opts.training && !this.tutorialMatch && !App.run) { g.globalAlpha = a * clamp((t - 0.9) / 0.4, 0, 1); var qtx = quoteL(L(this.opts.road ? (this.f[1].C.quote || this.chap.quote) : this.chap.quote));
         var rid0 = this.f[1].C.id, bt0 = S.beaten && S.beaten[rid0];
         var nemN = (S.lostTo && S.lostTo[rid0]) || 0; this.nemesis = nemN >= 3 && !this.tutorialMatch;
         if (this.nemesis) { g.save(); g.shadowColor = 'rgba(0,0,0,1)'; g.shadowBlur = 10; for (var nmi = 0; nmi < 2; nmi++) spaced(g, T('TU NÉMESIS', 'YOUR NEMESIS'), W / 2, 90, 10, '#e0505a', 5); g.restore(); }
-        if (this.nemesis) { var NQ = [['Ya conozco cada uno de tus pasos.', 'I already know every one of your steps.'], ['Tres veces caíste ante mí. Habrá una cuarta.', 'Three times you fell before me. There will be a fourth.'], ['Tu sombra me teme. Tú todavía no.', 'Your shadow fears me. You do not, yet.']]; var nq = NQ[(nemN + rid0.length) % NQ.length]; qtx = qt(T(nq[0], nq[1])); }
-        else if (bt0 && !this.tutorialMatch) { var RQ = [['¿Otra vez tú? Esta vez no habrá suerte.', 'You again? No luck this time.'], ['Recuerdo tu filo. Hoy lo romperé.', 'I remember your edge. Today I break it.'], ['Me ganaste una vez. Una.', 'You beat me once. Once.'], ['He entrenado solo para este momento.', 'I trained only for this moment.']]; var RQ2 = (+bt0 || 1) > 1 ? RQ.filter(function (q0, qi) { return qi !== 2; }) : RQ, rq = RQ2[(rid0.length + (S.stats.fights || 0)) % RQ2.length]; qtx = qt(T(rq[0], rq[1])); } g.font = 'italic 600 22px ' + D.SERIF; var qw = g.measureText(qtx).width; inkHalo(g, W / 2, 120, qw + 140, 64, 0.6); g.save(); g.shadowColor = 'rgba(0,0,0,0.95)'; for (var qs = 0; qs < (S.gfx > 0 ? 3 : 1); qs++) { g.shadowBlur = [14, 6, 2][qs]; serif(g, qtx, W / 2, 120, 22, qs === 0 ? 'rgba(5,5,9,0.9)' : D.BONE, true); } serif(g, qtx, W / 2, 120, 22, D.BONE, true); g.restore(); g.globalAlpha = a; }
+        if (this.nemesis) { var NQ = [['Ya conozco cada uno de tus pasos.', 'I already know every one of your steps.'], ['Tres veces caíste ante mí. Habrá una cuarta.', 'Three times you fell before me. There will be a fourth.'], ['Tu sombra me teme. Tú todavía no.', 'Your shadow fears me. You do not, yet.']]; var nq = NQ[(nemN + rid0.length) % NQ.length]; qtx = quoteL(T(nq[0], nq[1])); }
+        else if (bt0 && !this.tutorialMatch) { var RQ = [['¿Otra vez tú? Esta vez no habrá suerte.', 'You again? No luck this time.'], ['Recuerdo tu filo. Hoy lo romperé.', 'I remember your edge. Today I break it.'], ['Me ganaste una vez. Una.', 'You beat me once. Once.'], ['He entrenado solo para este momento.', 'I trained only for this moment.']]; var RQ2 = (+bt0 || 1) > 1 ? RQ.filter(function (q0, qi) { return qi !== 2; }) : RQ, rq = RQ2[(rid0.length + (S.stats.fights || 0)) % RQ2.length]; qtx = quoteL(T(rq[0], rq[1])); } g.font = 'italic 600 22px ' + D.SERIF; var qw = g.measureText(qtx).width; inkHalo(g, W / 2, 120, qw + 140, 64, 0.6); g.save(); g.shadowColor = 'rgba(0,0,0,0.95)'; for (var qs = 0; qs < (S.gfx > 0 ? 3 : 1); qs++) { g.shadowBlur = [14, 6, 2][qs]; serif(g, qtx, W / 2, 120, 22, qs === 0 ? 'rgba(5,5,9,0.9)' : D.BONE, true); } serif(g, qtx, W / 2, 120, 22, D.BONE, true); g.restore(); g.globalAlpha = a; }
       // duelo de miradas: una sola hoja cae entre los dos antes de empezar
       if (t > 0.6 && t < 4.2 && !this.tutorialMatch) { var lt = t - 0.6, lx = W / 2 + Math.sin(lt * 1.6) * 46, ly = 150 + lt * 95, la = Math.min(1, lt * 2, (4.2 - t) * 2) * a; g.save(); g.globalAlpha = la * 0.9; g.translate(lx, ly); g.rotate(Math.sin(lt * 2.4) * 0.9); g.fillStyle = 'rgba(214,88,70,1)'; g.beginPath(); g.ellipse(0, 0, 7, 3, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(80,20,16,0.6)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-7, 0); g.lineTo(8, 0); g.stroke(); g.restore(); }
       var self = this;
@@ -3133,7 +3133,7 @@
     }
     // frase del día del maestro
     var dph = PHRASES[todayKey() % PHRASES.length];
-    g.save(); g.globalAlpha = 0.72 * D.easeOut(clamp((App.time - 1) / 1.2, 0, 1)); g.font = 'italic 500 19px ' + D.SERIF; g.fillStyle = D.BONE; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(qt((S.lang === 'es' ? dph[0] : D.translate(dph[1], S.xl))), W - 150, H - 66); g.restore();
+    g.save(); g.globalAlpha = 0.72 * D.easeOut(clamp((App.time - 1) / 1.2, 0, 1)); g.font = 'italic 500 19px ' + D.SERIF; g.fillStyle = D.BONE; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(quoteL((S.lang === 'es' ? dph[0] : D.translate(dph[1], S.xl))), W - 150, H - 66); g.restore();
     spaced(g, T('FRASE DEL DÍA', 'SAYING OF THE DAY'), W - 150, H - 46, 8.5, 'rgba(244,234,214,0.4)', 3.4, false, 'right');
     if (!isTouchDevice() && App.cutDone) spaced(g, T('↑ ↓  ELEGIR   ·   ENTER  ACEPTAR', '↑ ↓  SELECT   ·   ENTER  CONFIRM'), W / 2, H - 12, 8, 'rgba(239,228,204,0.32)', 2.6);
     spaced(g, 'V1.0', W - 24, H - 12, 8, 'rgba(239,228,204,0.28)', 2.4, false, 'right');
@@ -3689,7 +3689,7 @@
     seal(g, 252, 276, 52, -0.1);
     var nmS = 30; g.font = 'italic 600 30px ' + D.SERIF; var nmW = g.measureText(myName()).width; if (nmW > 270) nmS = Math.max(16, Math.floor(30 * 270 / nmW)); goldText(g, myName(), 180, 338, nmS, { align: 'center', weight: 'italic 600', blur: 8 });
     g.fillStyle = ACC; g.globalAlpha *= 0.8; g.fillRect(166, 354, 28, 1.5); g.globalAlpha = k;
-    serif(g, qt(myTitle()), 180, 374, 15, 'rgba(232,212,154,0.9)', true);
+    serif(g, quoteL(myTitle()), 180, 374, 15, 'rgba(232,212,154,0.9)', true);
     spaced(g, T('RANGO ', 'RANK ') + L(RANKS[rankIdx()]).toUpperCase() + '  ·  ' + honor() + T(' HONOR', ' HONOR'), 180, 396, 8.5, 'rgba(244,234,214,0.6)', 3);
     var nmR = { x: 100, y: 408, w: 160, h: 28 }, nmOn = PF.row === 2; hits.push({ r: nmR, row: 2, col: 0 });
     spaced(g, T('CAMBIAR NOMBRE', 'RENAME'), 180, 422, 8.5, nmOn || inRect(m, nmR) ? '#fff8ec' : 'rgba(244,234,214,0.5)', 3); if (nmOn) { g.fillStyle = ACC; g.fillRect(160, 434, 40, 1.5); }
@@ -4055,9 +4055,9 @@
     g.fillText(openS ? C.name : '???', tx, 352);
     spaced(g, (sel.type === 'boss' ? T('JEFE DEL CAPÍTULO  ·  ', 'CHAPTER BOSS  ·  ') : sel.type === 'trial' ? L(sel.trial).toUpperCase() + '  ·  ' : '') + (openS ? L(C.sub).toUpperCase() : ''), tx + 2, 374, 9, sel.type === 'boss' ? D.CRIMSON : 'rgba(239,228,204,0.7)', 2.5, false, 'left');
     g.font = 'italic 400 16px ' + D.SERIF; g.fillStyle = 'rgba(239,228,204,0.85)';
-    var qt = openS ? qt(L(C.quote || (sel.type === 'boss' ? chap.quote : { es: '', en: '' }))) : T('Vence el duelo anterior para conocer a este rival.', 'Beat the previous duel to meet this rival.');
-    if (sel.type === 'boss' && openS) qt = qt(L(chap.quote));
-    wrapText(g, qt, W - tx - 70).slice(0, 2).forEach(function (ln, li) { g.fillText(ln, tx, 404 + li * 21); });
+    var qtx2 = openS ? quoteL(L(C.quote || (sel.type === 'boss' ? chap.quote : { es: '', en: '' }))) : T('Vence el duelo anterior para conocer a este rival.', 'Beat the previous duel to meet this rival.');
+    if (sel.type === 'boss' && openS) qtx2 = quoteL(L(chap.quote));
+    wrapText(g, qtx2, W - tx - 70).slice(0, 2).forEach(function (ln, li) { g.fillText(ln, tx, 404 + li * 21); });
     if (openS && C.wkey) spaced(g, T('ARMA: ', 'WEAPON: ') + L({ es: WEAPON_NAMES[C.wkey][0], en: WEAPON_NAMES[C.wkey][1] }).toUpperCase() + '   ·   ' + T('ESTILO: ', 'STYLE: ') + L({ es: (STYLE_NAMES[C.style] || STYLE_NAMES.balanced)[0], en: (STYLE_NAMES[C.style] || STYLE_NAMES.balanced)[1] }).toUpperCase(), tx + 2, 456, 8.5, 'rgba(239,228,204,0.6)', 2, false, 'left');
     else if (openS && C.trait) spaced(g, L(C.trait).toUpperCase(), tx + 2, 456, 8.5, 'rgba(239,228,204,0.6)', 2, false, 'left');
     // dificultad
@@ -5121,7 +5121,7 @@
     var dk = ease((App.time - (CH.selAt || 0)) / 0.3) * enterK(0.3);
     g.save(); g.globalAlpha = dk;
     if (lockedS) serif(g, cs.secret ? T('Algo se mueve en la oscuridad… gana un duelo sin recibir daño.', 'Something stirs in the dark… win a duel without taking damage.') : T('Vence el capítulo anterior para abrir este.', 'Beat the previous chapter to open this one.'), W / 2, y0 + chh + 34, 17, 'rgba(239,228,204,0.7)', true);
-    else serif(g, qt(L(cs.quote)), W / 2, y0 + chh + 34, 18, D.BONE, true);
+    else serif(g, quoteL(L(cs.quote)), W / 2, y0 + chh + 34, 18, D.BONE, true);
     if (!lockedS) {
       var pr = { x: W / 2 - 100, y: y0 + chh + 56, w: 200, h: 38 }, hp = inRect(m, pr);
       plate(g, pr.x + 6, pr.y + 19, pr.w - 12, 38, hp ? 'hot' : 'primary');
@@ -5335,7 +5335,7 @@
       var bossW = !M.newSecret && M.mode === 'story' && win && !M.tutorialMatch && !M.opts.road && !App.run && !M.opts.custom && !M.opts.training && BQ[M.ch];
       if (M.firstWin && !bossW && !M.newSecret) msg = '«' + T('Tu primer corte. El camino empieza aquí.', 'Your first cut. The road begins here.') + '»   — ' + T('el maestro', 'the master');
       if (M.newSecret && M.newUnlock) M.unlockNote = true;
-      if (bossW) { M.unlockNote = !!M.newUnlock; msg = qt(T(BQ[M.ch][0], BQ[M.ch][1])) + '   — ' + cap(M.f[1].C.name); if (M.ch === MAIN - 1) msg += '      ' + T('Fin del primer camino.', 'The first road ends.'); }
+      if (bossW) { M.unlockNote = !!M.newUnlock; msg = quoteL(T(BQ[M.ch][0], BQ[M.ch][1])) + '   — ' + cap(M.f[1].C.name); if (M.ch === MAIN - 1) msg += '      ' + T('Fin del primer camino.', 'The first road ends.'); }
       if (!msg && win && M.mode === 'story' && M.f[1].C.quote) msg = '«' + L(M.f[1].C.quote) + '»   — ' + cap(M.f[1].C.name);   // nunca una raya sin frase
       if (msg) { g.fillStyle = ACC; g.fillRect(64, 142, 40 * rk, 1.5); g.save(); g.globalAlpha = rk; g.font = 'italic 500 20px ' + D.SERIF; g.fillStyle = bossW ? '#f4ead6' : '#f0c9c0'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(msg, 118, 143); g.restore(); }
       // cifras grandes

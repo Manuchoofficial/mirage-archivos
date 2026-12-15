@@ -53,12 +53,15 @@
   function saveSettings() { S.savedAt = Date.now(); var sv0 = typeof App !== 'undefined' && (App.saver || (App.autoBase !== undefined ? { gfx: App.autoBase, fps: S.fps } : null)), g0 = S.gfx, f0 = S.fps, ag0 = S.autoGfx; if (sv0) { S.gfx = sv0.gfx; S.fps = sv0.fps; S.autoGfx = 0; } var js = JSON.stringify(S); if (sv0) { S.gfx = g0; S.fps = f0; S.autoGfx = ag0; } try { localStorage.setItem('usc.settings', js); } catch (e) { try { localStorage.removeItem('usc.photos'); localStorage.setItem('usc.settings', js); } catch (e2) { if (!saveSettings.warned && typeof toast === 'function') { saveSettings.warned = true; toast(T('NO SE PUDO GUARDAR', 'COULD NOT SAVE'), T('el navegador no tiene espacio', 'the browser is out of space')); } } } if (D.Portal) D.Portal.cloudSet('usc.settings', js); }
   // japonés: «第I章» (no «第 I ·»), separador «・» y sin cursiva falsa en los kanji
   // comillas de cada idioma: es «…», en y pt “…”, fr « … », de „…“, ja 「…」
-  function qt(x) { var l = S.lang === 'es' ? 'es' : (S.xl || 'en'); return l === 'es' ? '«' + x + '»' : l === 'fr' ? '« ' + x + ' »' : l === 'de' ? '„' + x + '“' : l === 'ja' ? '「' + x + '」' : '“' + x + '”'; }
+  function quoteL(x) { var l = S.lang === 'es' ? 'es' : (S.xl || 'en'); return l === 'es' ? '«' + x + '»' : l === 'fr' ? '« ' + x + ' »' : l === 'de' ? '„' + x + '“' : l === 'ja' ? '「' + x + '」' : '“' + x + '”'; }
   function isJa() { return S.lang !== 'es' && S.xl === 'ja'; }
   function chLbl(rn) { return isJa() ? '第' + rn + '章' : T('CAPÍTULO ', 'CHAPTER ') + rn; }
   function SEP() { return isJa() ? '・' : '  ·  '; }
   try { var FD0 = typeof CanvasRenderingContext2D !== 'undefined' && Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font'); if (FD0 && FD0.set) Object.defineProperty(CanvasRenderingContext2D.prototype, 'font', { configurable: true, get: FD0.get, set: function (v) { FD0.set.call(this, isJa() && typeof v === 'string' && v.indexOf('italic ') === 0 ? v.slice(7) : v); } }); } catch (e) {}
   var TREV = {};
+  // idiomas extra (lang.js, ~100 KB): se cargan DESPUÉS de que el juego arranca; mientras tanto, inglés
+  var GAME_SRC = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
+  if (!D.translate) D.translate = function (s) { return s; };
   function T(es, en) { var o = S.lang === 'es' ? es : (S.xl ? D.translate(en, S.xl) : en); if (typeof o === 'string' && o.length < 40) TREV[o] = en; return o; }
   // textos emergentes que pueden viajar en línea: solo estos (por número), nunca texto libre
   var POP_TXT = [['PARRY', 'PARRY'], ['BLOQUEA', 'BLOCKED'], ['CARGADO', 'CHARGED'], ['CONCENTRACIÓN', 'FOCUS'], ['EMPUJÓN', 'SHOVE'], ['Esquiva perfecta', 'Perfect dodge'], ['FINTA', 'FEINT'], ['GUARDIA ROTA', 'GUARD BROKEN'], ['MEDITA…', 'MEDITATES…'], ['NO SE INMUTA', 'UNFAZED'], ['POSTURA ALTA', 'HIGH STANCE'], ['POSTURA BAJA', 'LOW STANCE'], ['POSTURA MEDIA', 'MID STANCE'], ['REMATE', 'FINISHER'], ['SE SACUDE', 'SHRUGS IT OFF'], ['SIN ALIENTO', 'OUT OF BREATH'], ['YA NO ME CONTENGO', 'NO MORE HOLDING BACK'], ['el abanico se abre', 'the fan opens'], ['¡AL VACÍO!', 'INTO THE VOID!'], ['¡CAE TU ALIADO!', 'YOUR ALLY FALLS!'], ['¡CONTRA LA PARED!', 'WALL SPLAT!'], ['¡CONTRAATAQUE!', 'COUNTER!'], ['¡DESARMADO!', 'DISARMED!'], ['¡FURIA!', 'RAGE!'], ['¡GANA EL FORCEJEO!', 'WINS THE LOCK!'], ['¡HUYE!', 'FLEES!'], ['¡PRECIPITADO!', 'TOO EARLY!'], ['¡MÁS RÁPIDA!', 'QUICKER!'], ['¡RAYO!', 'LIGHTNING!'], ['¡TARO CAE!', 'TARO FALLS!'], ['¡VENDAVAL!', 'GALE!']];
@@ -462,6 +465,7 @@
     this.sparks = []; this.blood = []; this.decals = []; this.dustP = []; this.pieces = []; this.slashes = []; this.waves = []; this.clipSnaps = []; this.camKick = 0;
     this.flash = 0; this.cut = null; this.bars = 70; this.barsTarget = 70;
     this.phase = 'intro'; this.pt = 0; this.realT = 0; this.fightT = 0;
+    if (this.tut) { this.pt = 2.55; this.f[0].x = 330; this.f[1].x = 870; }   // tutorial sin la caminata de entrada: «En guardia» breve y a pelear
     if (opts.assist && this.mode === 'story' && this.f[1]) { this.f[1].hp = Math.round(this.f[1].C.hp * 0.85); this.assistNote = true; }
     this.popups = []; this.winner = null; this.cine = null; App.coinPop = null;
     this.f.forEach(function (f) { f.state = 'intro'; });
@@ -492,6 +496,7 @@
     var dt = rdt * ts * (this.opts.fast ? 1.25 : 1);
     if (this.scene.sky2) this.scene.nightK = clamp(this.fightT / 50, 0, 1);
     if (this.phase === 'fight' && this.f[0].stance !== 2 && this.fightT > 1.5) this.allLow = false;
+    if (this.phase === 'fight') { this.stUsed = this.stUsed || {}; this.stUsed[this.f[0].stance | 0] = 1; }
     if (this.freeze > 0) { this.freeze -= rdt; dt = 0; }
     this.flash = Math.max(0, this.flash - rdt * 3);
     this.shakeT = Math.max(0, this.shakeT - rdt);
@@ -792,6 +797,7 @@
       var loser = winner === a ? b : a;
       if (early) { winner.guard = Math.max(0, winner.guard - 30); self.popup(winner, T('¡PRECIPITADO!', 'TOO EARLY!'), 'rgba(239,228,204,0.8)', 1.1); return; }
       winner.spirit = Math.min(100, winner.spirit + 30);
+      if (winner === a && a.isPlayer && !a.isAI && !self.opts.cinema) { S.stats.edges = (S.stats.edges || 0) + 1; if (S.stats.edges >= 10) achieve('edge10'); }
       loser.hp = Math.max(1, loser.hp - 8); loser.flash = 0.1;
       self.cut = { x: loser.x, y: G - 90, ang: winner.face > 0 ? 0.25 : Math.PI - 0.25, t: 0 };
       self.flash = 0.6; D.Audio.play('shing'); self.bleed(loser.x, G - 90, winner.face, 10, false);
@@ -1081,6 +1087,7 @@
   };
 
   Match.prototype.breakGuard = function (f) {
+    var pl0 = this.f[0]; if (f !== pl0 && pl0.isPlayer && !pl0.isAI && !this.opts.cinema && S.stats) S.stats.guardBreaks = (S.stats.guardBreaks || 0) + 1;
     f.guard = 0; f.setState('broken'); f.vx = -f.face * 160;
     D.Audio.play('broken'); this.shake(6, 0.3); this.slowmo(0.55, 0.3);
     this.popup(f, T('GUARDIA ROTA', 'GUARD BROKEN'), D.CRIMSON);
@@ -1264,7 +1271,7 @@
     if (t.doneT >= 0) {
       t.doneT += rdt;
       if (t.doneT > 1.0) { t.step++; t.doneT = -1; t.count = 0; t.t = 0; t.cd = 1.2; t.tried = false; t.lastAct = 0;
-        if (t.step === 5) { try { localStorage.setItem('usc.tutDone', '1'); } catch (e) {} this.f[1].hp = Math.round(this.f[1].C.hp * 0.5); this.f[0].hp = this.f[0].C.hp; if (this.ai && this.ai.cfg) { var tc = this.ai.cfg; this.tutFin = { b0: this.f[1].stats.blocks || 0, blk: tc.block, par: tc.parry }; tc.block = 0.85; tc.meditate = false; tc.aggro *= 0.55; tc.parry *= 0.4; tc.react = tc.react.map(function (v) { return v + 0.1; }); } } }
+        if (t.step === 5) { try { localStorage.setItem('usc.tutDone', '1'); } catch (e) {} achieve('tutorial'); this.f[1].hp = Math.round(this.f[1].C.hp * 0.5); this.f[0].hp = this.f[0].C.hp; if (this.ai && this.ai.cfg) { var tc = this.ai.cfg; this.tutFin = { b0: this.f[1].stats.blocks || 0, blk: tc.block, par: tc.parry }; tc.block = 0.85; tc.meditate = false; tc.aggro *= 0.55; tc.parry *= 0.4; tc.react = tc.react.map(function (v) { return v + 0.1; }); } } }
     }
     if (t.step === 5 && t.t > 3.5) this.tut = null;
     if (this.f[0].hp < this.f[0].C.hp * 0.4 && t && t.step < 5) this.f[0].hp = this.f[0].C.hp * 0.4;
@@ -1882,12 +1889,12 @@
       var RN = ['I', 'II', 'III', 'IV', 'V', 'VI', '✦'];
       spaced(g, this.opts.training ? T('ENTRENAMIENTO', 'TRAINING') : this.tutorialMatch ? T('TUTORIAL', 'TUTORIAL') : App.run && App.run.banner ? App.run.banner() : App.run && App.run.type === 'tourney' ? T('TORNEO LOCAL', 'LOCAL TOURNEY') : (this.mode === 'versus' ? T('DUELO  ·  ', 'DUEL  ·  ') + (STAGE_NAMES()[this.opts && this.opts.stage] || L(this.chap)) : (this.rematch ? T('REVANCHA  ·  ', 'REMATCH  ·  ') : '') + (this.chap.secret ? T('CAPÍTULO OCULTO', 'HIDDEN CHAPTER') : chLbl(RN[this.ch])) + '  ·  ' + (this.opts.lv !== undefined && hasRoad(this.ch) ? (this.opts.lv === LV_N - 1 ? T('JEFE', 'BOSS') : this.opts.lv === LV_N - 2 ? L(levelInfo(this.ch, this.opts.lv).trial) : T('DUELO ', 'DUEL ') + (this.opts.lv + 1) + ' / ' + LV_N) : L(this.chap))).toUpperCase(), W / 2, 34, 13, 'rgba(239,228,204,0.85)', 3.2);
       if (this.mode === 'story' && t > 0.9 && this.opts.road && this.opts.oneHit) { g.globalAlpha = a * clamp((t - 0.9) / 0.4, 0, 1); spaced(g, T('EL RIVAL CAE CON 2 CORTES  ·  TÚ AGUANTAS 4', 'THE RIVAL FALLS IN 2 CUTS  ·  YOU CAN TAKE 4'), W / 2, 150, 10, '#ffd9c8', 3, true); g.globalAlpha = a; }
-      if (this.mode === 'story' && t > 0.9 && !this.opts.training && !this.tutorialMatch && !App.run) { g.globalAlpha = a * clamp((t - 0.9) / 0.4, 0, 1); var qtx = qt(L(this.opts.road ? (this.f[1].C.quote || this.chap.quote) : this.chap.quote));
+      if (this.mode === 'story' && t > 0.9 && !this.opts.training && !this.tutorialMatch && !App.run) { g.globalAlpha = a * clamp((t - 0.9) / 0.4, 0, 1); var qtx = quoteL(L(this.opts.road ? (this.f[1].C.quote || this.chap.quote) : this.chap.quote));
         var rid0 = this.f[1].C.id, bt0 = S.beaten && S.beaten[rid0];
         var nemN = (S.lostTo && S.lostTo[rid0]) || 0; this.nemesis = nemN >= 3 && !this.tutorialMatch;
         if (this.nemesis) { g.save(); g.shadowColor = 'rgba(0,0,0,1)'; g.shadowBlur = 10; for (var nmi = 0; nmi < 2; nmi++) spaced(g, T('TU NÉMESIS', 'YOUR NEMESIS'), W / 2, 90, 10, '#e0505a', 5); g.restore(); }
-        if (this.nemesis) { var NQ = [['Ya conozco cada uno de tus pasos.', 'I already know every one of your steps.'], ['Tres veces caíste ante mí. Habrá una cuarta.', 'Three times you fell before me. There will be a fourth.'], ['Tu sombra me teme. Tú todavía no.', 'Your shadow fears me. You do not, yet.']]; var nq = NQ[(nemN + rid0.length) % NQ.length]; qtx = qt(T(nq[0], nq[1])); }
-        else if (bt0 && !this.tutorialMatch) { var RQ = [['¿Otra vez tú? Esta vez no habrá suerte.', 'You again? No luck this time.'], ['Recuerdo tu filo. Hoy lo romperé.', 'I remember your edge. Today I break it.'], ['Me ganaste una vez. Una.', 'You beat me once. Once.'], ['He entrenado solo para este momento.', 'I trained only for this moment.']]; var RQ2 = (+bt0 || 1) > 1 ? RQ.filter(function (q0, qi) { return qi !== 2; }) : RQ, rq = RQ2[(rid0.length + (S.stats.fights || 0)) % RQ2.length]; qtx = qt(T(rq[0], rq[1])); } g.font = 'italic 600 22px ' + D.SERIF; var qw = g.measureText(qtx).width; inkHalo(g, W / 2, 120, qw + 140, 64, 0.6); g.save(); g.shadowColor = 'rgba(0,0,0,0.95)'; for (var qs = 0; qs < (S.gfx > 0 ? 3 : 1); qs++) { g.shadowBlur = [14, 6, 2][qs]; serif(g, qtx, W / 2, 120, 22, qs === 0 ? 'rgba(5,5,9,0.9)' : D.BONE, true); } serif(g, qtx, W / 2, 120, 22, D.BONE, true); g.restore(); g.globalAlpha = a; }
+        if (this.nemesis) { var NQ = [['Ya conozco cada uno de tus pasos.', 'I already know every one of your steps.'], ['Tres veces caíste ante mí. Habrá una cuarta.', 'Three times you fell before me. There will be a fourth.'], ['Tu sombra me teme. Tú todavía no.', 'Your shadow fears me. You do not, yet.']]; var nq = NQ[(nemN + rid0.length) % NQ.length]; qtx = quoteL(T(nq[0], nq[1])); }
+        else if (bt0 && !this.tutorialMatch) { var RQ = [['¿Otra vez tú? Esta vez no habrá suerte.', 'You again? No luck this time.'], ['Recuerdo tu filo. Hoy lo romperé.', 'I remember your edge. Today I break it.'], ['Me ganaste una vez. Una.', 'You beat me once. Once.'], ['He entrenado solo para este momento.', 'I trained only for this moment.']]; var RQ2 = (+bt0 || 1) > 1 ? RQ.filter(function (q0, qi) { return qi !== 2; }) : RQ, rq = RQ2[(rid0.length + (S.stats.fights || 0)) % RQ2.length]; qtx = quoteL(T(rq[0], rq[1])); } g.font = 'italic 600 22px ' + D.SERIF; var qw = g.measureText(qtx).width; inkHalo(g, W / 2, 120, qw + 140, 64, 0.6); g.save(); g.shadowColor = 'rgba(0,0,0,0.95)'; for (var qs = 0; qs < (S.gfx > 0 ? 3 : 1); qs++) { g.shadowBlur = [14, 6, 2][qs]; serif(g, qtx, W / 2, 120, 22, qs === 0 ? 'rgba(5,5,9,0.9)' : D.BONE, true); } serif(g, qtx, W / 2, 120, 22, D.BONE, true); g.restore(); g.globalAlpha = a; }
       // duelo de miradas: una sola hoja cae entre los dos antes de empezar
       if (t > 0.6 && t < 4.2 && !this.tutorialMatch) { var lt = t - 0.6, lx = W / 2 + Math.sin(lt * 1.6) * 46, ly = 150 + lt * 95, la = Math.min(1, lt * 2, (4.2 - t) * 2) * a; g.save(); g.globalAlpha = la * 0.9; g.translate(lx, ly); g.rotate(Math.sin(lt * 2.4) * 0.9); g.fillStyle = 'rgba(214,88,70,1)'; g.beginPath(); g.ellipse(0, 0, 7, 3, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(80,20,16,0.6)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-7, 0); g.lineTo(8, 0); g.stroke(); g.restore(); }
       var self = this;
@@ -2159,30 +2166,55 @@
   S.stats = S.stats || {}; S.ach = S.ach || {}; S.chal = S.chal || {}; S.medals = S.medals || {}; S.techs = S.techs || {}; S.cos = S.cos || { scarf: 0, blade: 0 };
   App.toasts = [];
   function toast(text, sub) { App.toasts.push({ text: text, sub: sub || '', t: 0 }); }
+  // los 40 logros (la misma lista que en Y8: su título en inglés es el título exacto de Y8 y el id es la clave)
   var ACH = [
-    { id: 'first', es: 'Primer filo', en: 'First edge', d: { es: 'Gana tu primer duelo', en: 'Win your first duel' } },
-    { id: 'gorran', es: 'La luna quieta cae', en: 'The still moon falls', d: { es: 'Vence a Tetsuo', en: 'Defeat Tetsuo' } },
-    { id: 'sefa', es: 'La garza no vuela', en: 'The heron grounded', d: { es: 'Vence a Sayo', en: 'Defeat Sayo' } },
-    { id: 'ilsa', es: 'Ojo de la tormenta', en: 'Eye of the storm', d: { es: 'Vence a Rin', en: 'Defeat Rin' } },
-    { id: 'ilun', es: 'La alumna supera', en: 'The student surpasses the master', d: { es: 'Vence a la maestra Kaede', en: 'Defeat master Kaede' } },
-    { id: 'kesh', es: 'Niebla disipada', en: 'Mist cleared', d: { es: 'Vence a Kiri y su aprendiz', en: 'Defeat Kiri and his apprentice' } },
+    { id: 'first', es: 'Primer filo', en: 'First Edge', d: { es: 'Gana tu primer duelo', en: 'Win your first duel' } },
+    { id: 'tutorial', es: 'Aprende el camino', en: 'Learn the Way', d: { es: 'Termina el tutorial', en: 'Finish the tutorial' } },
+    { id: 'gorran', es: 'La luna quieta cae', en: 'The Still Moon Falls', d: { es: 'Vence a Tetsuo', en: 'Defeat Tetsuo' } },
+    { id: 'sefa', es: 'La garza no vuela', en: 'The Heron Grounded', d: { es: 'Vence a Sayo', en: 'Defeat Sayo' } },
+    { id: 'ilsa', es: 'Ojo de la tormenta', en: 'Eye of the Storm', d: { es: 'Vence a Rin', en: 'Defeat Rin' } },
+    { id: 'ilun', es: 'La alumna supera', en: 'The Student Surpasses the Master', d: { es: 'Vence a la maestra Kaede', en: 'Defeat Master Kaede' } },
+    { id: 'kesh', es: 'Niebla disipada', en: 'Mist Cleared', d: { es: 'Vence a Kiri y su aprendiz', en: 'Defeat Kiri and his apprentice' } },
     { id: 'sombra', es: 'Sin sombra', en: 'Shadowless', d: { es: 'Vence a tu propia sombra', en: 'Defeat your own shadow' } },
-    { id: 'oru', es: 'Lo que no se ve', en: 'The unseen', d: { es: 'Vence a Kage en la oscuridad', en: 'Defeat Kage in the dark' } },
-    { id: 'flawless', es: 'Flor que no cae', en: 'Unfallen flower', d: { es: 'Gana sin recibir daño', en: 'Win without taking damage' } },
-    { id: 'parry100', es: 'Danza de acero', en: 'Steel dance', d: { es: '100 parrys en total', en: '100 parries in total' } },
-    { id: 'hits1000', es: 'Mil cortes', en: 'A thousand cuts', d: { es: '1000 golpes en total', en: '1000 hits in total' } },
-    { id: 'counter10', es: 'Respuesta afilada', en: 'Sharp reply', d: { es: '10 contraataques en total', en: '10 counters in total' } },
-    { id: 'arcade', es: 'Seis lunas', en: 'Six moons', d: { es: 'Completa el arcade', en: 'Clear arcade mode' } },
-    { id: 'survival10', es: 'Raíz profunda', en: 'Deep root', d: { es: 'Llega a la oleada 10', en: 'Reach wave 10' } },
-    { id: 'legend', es: 'Leyenda', en: 'Legend', d: { es: 'Gana un duelo en Leyenda', en: 'Win a duel on Legend' } },
-    { id: 'disarm', es: 'Manos vacías', en: 'Empty hands', d: { es: 'Desarma a un rival', en: 'Disarm a rival' } },
+    { id: 'story', es: 'Fin del primer camino', en: 'The First Road Ends', d: { es: 'Termina la historia', en: 'Finish the story' } },
+    { id: 'ending', es: 'Seis lunas sin caer', en: 'Six Moons Unfallen', d: { es: 'Ve el final verdadero', en: 'See the true ending' } },
+    { id: 'oru', es: 'Lo que no se ve', en: 'The Unseen', d: { es: 'Vence a Kage en la oscuridad', en: 'Defeat Kage in the dark' } },
+    { id: 'allpaths', es: 'Todos los senderos', en: 'Every Path Walked', d: { es: 'Gana todos los duelos de cada mapa', en: 'Clear all duels on every chapter map' } },
+    { id: 'parry1', es: 'En el momento justo', en: 'Perfect Timing', d: { es: 'Haz tu primer parry', en: 'Land your first parry' } },
+    { id: 'parry100', es: 'Danza de acero', en: 'Steel Dance', d: { es: '100 parrys en total', en: '100 parries in total' } },
+    { id: 'hits1000', es: 'Mil cortes', en: 'A Thousand Cuts', d: { es: '1000 golpes en total', en: '1,000 hits in total' } },
+    { id: 'counter10', es: 'Respuesta afilada', en: 'Sharp Reply', d: { es: '10 contraataques en total', en: '10 counterattacks in total' } },
+    { id: 'disarm', es: 'Manos vacías', en: 'Empty Hands', d: { es: 'Desarma a un rival', en: 'Disarm a rival' } },
     { id: 'lock', es: 'Fuerza de voluntad', en: 'Willpower', d: { es: 'Gana un forcejeo', en: 'Win a blade lock' } },
-    { id: 'bridge', es: 'Cuerda rota', en: 'Broken rope', d: { es: 'Gana después de que caiga el puente', en: 'Win after the bridge falls' } },
-    { id: 'ending', es: 'Seis lunas sin caer', en: 'Six moons unfallen', d: { es: 'Ve el final secreto', en: 'See the secret ending' } }
+    { id: 'guard25', es: 'Rompeguardias', en: 'Guard Breaker', d: { es: 'Rompe la guardia del rival 25 veces', en: "Break a rival's guard 25 times" } },
+    { id: 'dodge25', es: 'Paso fantasma', en: 'Ghost Step', d: { es: '25 esquivas perfectas', en: '25 perfect dodges' } },
+    { id: 'edge10', es: 'La hoja más rápida', en: 'Quicker Blade', d: { es: 'Gana el desenvaine 10 veces', en: 'Win the first draw 10 times' } },
+    { id: 'specialwin', es: 'Golpe final', en: 'Finishing Blow', d: { es: 'Gana con un ataque especial', en: 'Win with a special attack' } },
+    { id: 'stances', es: 'Alta y baja', en: 'High and Low', d: { es: 'Gana un duelo usando las tres posturas', en: 'Win a duel using all three stances' } },
+    { id: 'flawless', es: 'Flor que no cae', en: 'Unfallen Flower', d: { es: 'Gana sin recibir daño', en: 'Win without taking damage' } },
+    { id: 'bossfast', es: 'Rayo', en: 'Lightning', d: { es: 'Vence a un jefe en menos de 45 segundos', en: 'Beat a boss in under 45 seconds' } },
+    { id: 'bossflawless', es: 'Jefe intocable', en: 'Untouchable Boss', d: { es: 'Vence a un jefe sin recibir daño', en: 'Beat a boss without taking damage' } },
+    { id: 'parry5', es: 'Maestra del parry', en: 'Parry Master', d: { es: '5 parrys en un solo duelo', en: '5 parries in a single duel' } },
+    { id: 'bridge', es: 'Cuerda rota', en: 'Broken Rope', d: { es: 'Gana después de que caiga el puente', en: 'Win after the bridge falls' } },
+    { id: 'clutch', es: 'Al borde del abismo', en: 'Back from the Edge', d: { es: 'Gana con menos del 10 % de vida', en: 'Win with less than 10% health' } },
+    { id: 'legend', es: 'Leyenda', en: 'Legend', d: { es: 'Gana un duelo en Leyenda', en: 'Win a duel on Legend difficulty' } },
+    { id: 'truelegend', es: 'Leyenda verdadera', en: 'True Legend', d: { es: 'Vence a todos los jefes en Leyenda', en: 'Beat every boss on Legend' } },
+    { id: 'arcade', es: 'Seis lunas', en: 'Six Moons', d: { es: 'Completa el modo Arcade', en: 'Complete Arcade mode' } },
+    { id: 'survival10', es: 'Raíz profunda', en: 'Deep Root', d: { es: 'Llega a la oleada 10 en Supervivencia', en: 'Reach wave 10 in Survival' } },
+    { id: 'tower20', es: 'Cima de la torre', en: 'Top of the Tower', d: { es: 'Llega al piso 20 de la Torre', en: 'Reach floor 20 of the Tower' } },
+    { id: 'tourney', es: 'Campeona', en: 'Champion', d: { es: 'Gana un torneo local', en: 'Win a local tourney' } },
+    { id: 'daily', es: 'Hoja del día', en: 'Daily Blade', d: { es: 'Completa el desafío del día', en: 'Complete the daily challenge' } },
+    { id: 'mirror', es: 'Frente al espejo', en: 'Face Your Mirror', d: { es: 'Vence a tu sombra en el modo Espejo', en: 'Beat your shadow in Mirror mode' } },
+    { id: 'days7', es: 'Siete lunas', en: 'Seven Moons', d: { es: 'Juega 7 días distintos', en: 'Play 7 different days' } },
+    { id: 'buy', es: 'Vestida para la guerra', en: 'Dressed for War', d: { es: 'Compra tu primer objeto en la tienda', en: 'Buy your first item in the shop' } },
+    { id: 'wins100', es: 'Veterana', en: 'Veteran', d: { es: 'Gana 100 duelos', en: 'Win 100 duels' } }
   ];
+  // días distintos jugados (para «Siete lunas»): se cuenta al abrir el juego
+  function countDay() { var tk = todayKey(); if (S.lastDay !== tk) { S.lastDay = tk; S.daysN = (S.daysN || 0) + 1; if (S.daysN >= 7) achieve('days7'); } }
   function achieve(id) {
     if (S.ach[id]) return; var a = ACH.filter(function (x) { return x.id === id; })[0]; if (!a) return;
     var rb = rankIdx(); S.ach[id] = Date.now();
+    if (D.Portal && D.Portal.award) D.Portal.award(id, a.en);   // Y8: el mismo logro en su sistema (si no hay SDK o falla, no pasa nada)
     // en pleno duelo no se interrumpe: el logro se guarda y se estampa como sello en los resultados
     if (App.screen === 'fight' && App.M && (App.M.phase === 'fight' || App.M.phase === 'ko') && App.overlay !== 'result' && !App.M.opts.cinema) (App.M.achQ = App.M.achQ || []).push(L(a)); else toast(T('LOGRO  ·  ', 'ACHIEVEMENT  ·  ') + L(a).toUpperCase(), L(a.d));
     if (!App.inAfter && rankIdx() > rb) toast(T('NUEVO RANGO  ·  ', 'NEW RANK  ·  ') + L(RANKS[rankIdx()]).toUpperCase());
@@ -2196,7 +2228,11 @@
     if ((prog > 0 || S.done) && !S.ach.first) S.ach.first = 1;
     if (S.secretWon && !S.ach.oru) S.ach.oru = 1;
     if (S.records && S.records.arcade >= 6 && !S.ach.arcade) S.ach.arcade = 1;
+    try { if (localStorage.getItem('usc.tutDone') && !S.ach.tutorial) S.ach.tutorial = 1; } catch (e) {}
+    if (S.stats && S.stats.wins >= 100 && !S.ach.wins100) S.ach.wins100 = 1;
+    if (S.done && !S.ach.story) S.ach.story = 1; if (S.stats && S.stats.parries >= 1 && !S.ach.parry1) S.ach.parry1 = 1; if (S.stats && S.stats.perfect >= 25 && !S.ach.dodge25) S.ach.dodge25 = 1;
   })();
+  try { countDay(); } catch (e) {}
   var CHAL = [
     { id: 'parry10', es: 'Gana haciendo 10 parrys', en: 'Win with 10 parries', t: function (M, s) { return s.parries >= 10; } },
     { id: 'noblock', es: 'Gana sin bloquear ni una vez', en: 'Win without blocking once', t: function (M, s) { return s.blocking === 0 && s.blocks === 0; } },
@@ -2289,7 +2325,7 @@
     if (owned(key)) { after(); return; }
     if (coins() < price) { D.Audio.play('broken'); toast(T('TE FALTAN MONEDAS', 'NOT ENOUGH COINS'), T('tienes ', 'you have ') + coins() + ' · ' + T('cuesta ', 'costs ') + price); return; }
     App.toasts = App.toasts.filter(function (t0) { return !/^¿/.test(t0.text); });
-    spendC(price); S.owned = S.owned || {}; S.owned[key] = 1; if (S.exSeen) S.exSeen.armory = (S.exSeen.armory || 0) + 1; D.Audio.play('spiritFull'); toast(T('¡COMPRADO!', 'BOUGHT!')); after(); checkSets(); saveSettings();
+    spendC(price); S.owned = S.owned || {}; S.owned[key] = 1; achieve('buy'); if (S.exSeen) S.exSeen.armory = (S.exSeen.armory || 0) + 1; D.Audio.play('spiritFull'); toast(T('¡COMPRADO!', 'BOUGHT!')); after(); checkSets(); saveSettings();
   }
   function unlocked(it, key) { if (key && owned(key)) return true; if (!it.need) return !it.price; if (it.need.ach) return !!S.ach[it.need.ach]; if (it.need.rank !== undefined) return rankIdx() >= it.need.rank; return false; }
   function needText(it) { if (!it.need) return ''; if (it.need.ach) { var a = ACH.filter(function (x) { return x.id === it.need.ach; })[0]; return T('logro: ', 'achievement: ') + L(a); } return T('rango ', 'rank ') + L(RANKS[it.need.rank]); }
@@ -2352,6 +2388,9 @@
       if (newC.length === 1) toast(T('RETO CUMPLIDO  ·  ', 'CHALLENGE  ·  ') + L(newC[0]).toUpperCase());
       else if (newC.length > 1) toast(newC.length + T(' RETOS CUMPLIDOS', ' CHALLENGES DONE'), newC.map(function (c) { return L(c); }).join(' · '));
       if (p.hp >= p.C.hp - 0.01) achieve('flawless');
+      if ((st.parries || 0) >= 5) achieve('parry5'); if (M.isBoss && M.ch === MAIN - 1) achieve('story');
+      if (M.isBoss && S.diff === 2) { S.legendBeat = S.legendBeat || {}; S.legendBeat[M.ch] = 1; if ([0, 1, 2, 3, 4, 5].every(function (c0) { return S.legendBeat[c0]; })) achieve('truelegend'); }
+      if (M.isBoss && p.hp >= p.C.hp - 0.01) achieve('bossflawless'); if (M.isBoss && M.fightT < 45) achieve('bossfast'); if (p.hp > 0 && p.hp < p.C.hp * 0.1) achieve('clutch');
       }
       achieve('first'); if (!M.opts.ghost && !M.opts.road) achieve(M.chap.rival === 'pim' ? 'kesh' : M.chap.rival);
       if (S.diff === 2 && !M.opts.run) achieve('legend');
@@ -2360,6 +2399,14 @@
     if (ss.parries >= 100) achieve('parry100'); if (ss.hits >= 1000) achieve('hits1000'); if (ss.counters >= 10) achieve('counter10');
     if (App.run && App.run.type === 'arcade' && App.run.over && won) achieve('arcade');
     if (App.run && App.run.type === 'survival' && App.run.wins >= 9) achieve('survival10');
+    if (won && (ss.wins || 0) >= 100) achieve('wins100');
+    if (won && App.run && App.run.type === 'tower' && (App.run.wins || 0) >= 19) achieve('tower20');
+    if (won && App.run && App.run.type === 'daily') achieve('daily');
+    if (won && (M.opts.ghost || (App.run && App.run.type === 'ghost'))) achieve('mirror');
+    if ((ss.parries || 0) >= 1) achieve('parry1'); if ((ss.perfect || 0) >= 25) achieve('dodge25'); if ((ss.guardBreaks || 0) >= 25) achieve('guard25');
+    if (won && !M.opts.cinema && !M.opts.cpu1 && M.koByPlayer && M.koMove && M.koMove.special) achieve('specialwin');
+    if (won && M.stUsed && M.stUsed[0] && M.stUsed[1] && M.stUsed[2]) achieve('stances');
+    if (S.levels && [0, 1, 2, 3, 4, 5].every(function (c0) { return (S.levels[c0] || 0) >= 10; })) achieve('allpaths');
     checkDch(M, won);
     if (M.mode === 'story' && !won && !M.opts.cinema && !M.tutorialMatch && !App.run && !M.opts.run && !M.opts.custom) S.storyLost = true;
     if (M.mode === 'story' && !M.opts.cinema && !M.opts.training && !M.tutorialMatch && !App.run && !M.opts.run && !M.opts.custom) { var lk0 = M.ch + ':' + (M.opts.lv || 0); if (won) { S.loseRow = 0; S.loseAt = null; } else { S.loseRow = S.loseAt === lk0 ? (S.loseRow || 0) + 1 : 1; S.loseAt = lk0; } }
@@ -2473,7 +2520,7 @@
         if (R.round === 2) R.matches.push({ a: R.matches[0].winner, b: R.matches[1].winner });
       }
       R.over = R.round >= 3;
-      if (R.over) R.champion = R.matches[2].winner;
+      if (R.over) { R.champion = R.matches[2].winner; if (R.cpu && !R.cpu[R.champion]) achieve('tourney'); }
     } else R.over = true;
     saveSettings();
   }
@@ -2592,7 +2639,7 @@
         { label: T('Repetir el tutorial', 'Replay the tutorial'), act: function () { D.forceTutorial = true; startMatch('story', false, 0); } },
         { label: T('Menú principal', 'Main menu'), act: function () { App.run = null; go('title'); } }
       ];
-      if (M0.mode === 'story' && won && !M0.tutorialMatch && M0.ch === MAIN - 1 && !M0.opts.run && !M0.opts.custom && !M0.opts.road) items.push({ label: T('Créditos', 'Credits'), act: function () { CRED.t = 0; CRED.stop = 0; var toEnd = function () { S.endingSeen = true; saveSettings(); ENDING.t = 0; ENDING.next = 'credits'; go('ending'); }; if (!taleSeen(MAIN - 1, 'outro')) playTale(MAIN - 1, 'outro', toEnd); else toEnd(); } });   // al terminar la historia: epílogo, uno de los 3 finales y créditos
+      if (M0.mode === 'story' && won && !M0.tutorialMatch && M0.ch === MAIN - 1 && !M0.opts.run && !M0.opts.custom && !M0.opts.road) items.push({ label: T('Créditos', 'Credits'), act: function () { CRED.t = 0; CRED.stop = 0; var toEnd = function () { S.endingSeen = true; if (!S.storyLost) achieve('ending'); saveSettings(); ENDING.t = 0; ENDING.next = 'credits'; go('ending'); }; if (!taleSeen(MAIN - 1, 'outro')) playTale(MAIN - 1, 'outro', toEnd); else toEnd(); } });   // al terminar la historia: epílogo, uno de los 3 finales y créditos
       if (M0.mode === 'story' && won && M0.opts.lv !== undefined && M0.opts.lv < LV_N - 1 && hasRoad(M0.ch)) {
         var nxl = M0.opts.lv + 1;
         items.push({ label: nxl === LV_N - 1 ? T('Enfrentar al jefe', 'Face the boss') : T('Siguiente duelo', 'Next duel'), act: function () { var c0 = App.M.ch; adBreak(function () { startLevel(c0, nxl); }); } });
@@ -2895,7 +2942,9 @@
         // estilo cine: número, rayita roja y la opción elegida en cursiva
         if (on) { g.fillStyle = ACC; g.fillRect(x - 32, yy + 1, 18 * k, 2); }
         g.save(); g.font = (on ? 'italic 700 ' : '600 ') + '10px ' + D.SANS; g.fillStyle = on ? '#d9434d' : 'rgba(244,234,214,0.3)'; g.textAlign = 'left'; g.fillText(('0' + (i + 1)).slice(-2), x, yy + 3); g.restore();
-        g.textAlign = 'left'; g.fillStyle = on ? '#fff8ec' : 'rgba(244,234,214,0.46)';
+        // botón principal (el tutorial del jugador nuevo): pincelada carmesí detrás, siempre visible
+        if (it.primary) { g.save(); g.globalAlpha *= on ? 0.95 : 0.6; brush(g, x - 22, yy + 1, tw + 74, 40, 1, 77, D.CRIMSON, 0.85 + 0.1 * Math.sin(App.time * 3)); g.restore(); }
+        g.textAlign = 'left'; g.fillStyle = on || it.primary ? '#fff8ec' : 'rgba(244,234,214,0.46)';
         if (on && S.gfx > 0) { g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = 12; }
         g.fillText(it.label, x + 34 + k * 4, yy); g.shadowBlur = 0;
         if (on && it.desc) spaced(g, it.desc.toUpperCase(), x + 34 + tw + 26, yy + 3, 9, 'rgba(244,234,214,' + 0.6 * k + ')', 3.4, false, 'left');
@@ -2953,7 +3002,7 @@
     if (mode === 'versus' && opts && opts.p1 && !opts.cinema) { S.favs = S.favs || {}; S.favs[opts.p1] = (S.favs[opts.p1] || 0) + 1; }
     dropClip();
     var fn = function () { App.M = new Match(mode, ch, opts); App.screen = 'fight'; App.overlay = null; App.menuIdx = 0; D.Audio.wind(0.28, 1); };
-    if (quick) { D.Portal.gameplayStop(); fn(); } else { transition(fn, 0.55); App.transPhrase = mode === 'story' && opts && !opts.road && !opts.run && !opts.custom && !opts.training && !D.forceTutorial && ch < MAIN ? BOSSPH[ch] : null; }
+    if (quick) { D.Portal.gameplayStop(); fn(); } else { transition(fn, D.forceTutorial ? 0 : 0.55); App.transPhrase = mode === 'story' && opts && !opts.road && !opts.run && !opts.custom && !opts.training && !D.forceTutorial && ch < MAIN ? BOSSPH[ch] : null; }
   }
   // antes de cada jefe, una frase fija de su capítulo (no una al azar)
   var BOSSPH = [['Nadie es inamovible para siempre.', 'No one stays immovable forever.'], ['Una hoja que cae nunca avisa.', 'A falling leaf never warns.'], ['El puente solo aguanta a una.', 'The bridge holds only one.'], ['El alumno es la última lección del maestro.', "The student is the master's last lesson."], ['La niebla esconde, pero no protege.', 'Mist hides, but it does not protect.'], ['Tu sombra conoce tus costumbres.', 'Your shadow knows your habits.']];
@@ -3084,7 +3133,7 @@
     }
     // frase del día del maestro
     var dph = PHRASES[todayKey() % PHRASES.length];
-    g.save(); g.globalAlpha = 0.72 * D.easeOut(clamp((App.time - 1) / 1.2, 0, 1)); g.font = 'italic 500 19px ' + D.SERIF; g.fillStyle = D.BONE; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(qt((S.lang === 'es' ? dph[0] : D.translate(dph[1], S.xl))), W - 150, H - 66); g.restore();
+    g.save(); g.globalAlpha = 0.72 * D.easeOut(clamp((App.time - 1) / 1.2, 0, 1)); g.font = 'italic 500 19px ' + D.SERIF; g.fillStyle = D.BONE; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(quoteL((S.lang === 'es' ? dph[0] : D.translate(dph[1], S.xl))), W - 150, H - 66); g.restore();
     spaced(g, T('FRASE DEL DÍA', 'SAYING OF THE DAY'), W - 150, H - 46, 8.5, 'rgba(244,234,214,0.4)', 3.4, false, 'right');
     if (!isTouchDevice() && App.cutDone) spaced(g, T('↑ ↓  ELEGIR   ·   ENTER  ACEPTAR', '↑ ↓  SELECT   ·   ENTER  CONFIRM'), W / 2, H - 12, 8, 'rgba(239,228,204,0.32)', 2.6);
     spaced(g, 'V1.0', W - 24, H - 12, 8, 'rgba(239,228,204,0.28)', 2.4, false, 'right');
@@ -3352,7 +3401,7 @@
     var lvTxt = nd ? (nd.lv === LV_N - 1 ? T(' · jefe', ' · boss') : nd.lv === LV_N - 2 ? T(' · prueba', ' · trial') : T(' · duelo ', ' · duel ') + (nd.lv + 1) + ' / ' + LV_N) : '';
     return [
       bakSave() ? { label: T('Recuperar partida', 'Recover saved game'), desc: T('hay una copia de tu progreso', 'a copy of your progress was found'), act: function () { var bk = bakSave(); if (!bk) return; mergeSave(bk); cleanSave(); saveSettings(); try { localStorage.removeItem('usc.settings.bak'); } catch (e) {} BAK.v = null; toast(T('PARTIDA RECUPERADA', 'GAME RECOVERED'), T('tu progreso volvió', 'your progress is back')); } } : null,
-      tutNew ? { label: T('Aprender a pelear', 'Learn to fight'), desc: T('un minuto, sin presión', 'one minute, no pressure'), act: function () { D.forceTutorial = true; startMatch('story', false, 0); } } : null,
+      tutNew ? { primary: true, label: T('Aprender a pelear', 'Learn to fight'), desc: T('un minuto, sin presión', 'one minute, no pressure'), act: function () { D.forceTutorial = true; startMatch('story', false, 0); } } : null,
       nd ? { label: T('Continuar', 'Continue'), desc: (S.lang !== 'es' && S.xl === 'ja' ? '第' + RN[nd.ch] + '章' : T('cap. ', 'ch. ') + RN[nd.ch]) + lvTxt, act: function () { var go2 = function () { startLevel(nd.ch, nd.lv); }, go1 = function () { if (!taleSeen(nd.ch, 'intro') && levelsDone(nd.ch) === 0) playTale(nd.ch, 'intro', go2); else go2(); }; if (nd.ch > 0 && levelsDone(nd.ch) === 0 && !taleSeen(nd.ch - 1, 'outro') && TALES[nd.ch - 1] && TALES[nd.ch - 1].outro) playTale(nd.ch - 1, 'outro', go1); else go1(); } } : null,
       { label: T('Historia', 'Story'), desc: T('seis capítulos, sesenta duelos', 'six chapters, sixty duels'), act: function () { go('chapters'); } },
       { label: T('Modos', 'Modes'), desc: T('arcade · desafíos · con amigos · práctica', 'arcade · challenges · with friends · practice'), act: function () { go('modes'); } },
@@ -3640,7 +3689,7 @@
     seal(g, 252, 276, 52, -0.1);
     var nmS = 30; g.font = 'italic 600 30px ' + D.SERIF; var nmW = g.measureText(myName()).width; if (nmW > 270) nmS = Math.max(16, Math.floor(30 * 270 / nmW)); goldText(g, myName(), 180, 338, nmS, { align: 'center', weight: 'italic 600', blur: 8 });
     g.fillStyle = ACC; g.globalAlpha *= 0.8; g.fillRect(166, 354, 28, 1.5); g.globalAlpha = k;
-    serif(g, qt(myTitle()), 180, 374, 15, 'rgba(232,212,154,0.9)', true);
+    serif(g, quoteL(myTitle()), 180, 374, 15, 'rgba(232,212,154,0.9)', true);
     spaced(g, T('RANGO ', 'RANK ') + L(RANKS[rankIdx()]).toUpperCase() + '  ·  ' + honor() + T(' HONOR', ' HONOR'), 180, 396, 8.5, 'rgba(244,234,214,0.6)', 3);
     var nmR = { x: 100, y: 408, w: 160, h: 28 }, nmOn = PF.row === 2; hits.push({ r: nmR, row: 2, col: 0 });
     spaced(g, T('CAMBIAR NOMBRE', 'RENAME'), 180, 422, 8.5, nmOn || inRect(m, nmR) ? '#fff8ec' : 'rgba(244,234,214,0.5)', 3); if (nmOn) { g.fillStyle = ACC; g.fillRect(160, 434, 40, 1.5); }
@@ -4006,9 +4055,9 @@
     g.fillText(openS ? C.name : '???', tx, 352);
     spaced(g, (sel.type === 'boss' ? T('JEFE DEL CAPÍTULO  ·  ', 'CHAPTER BOSS  ·  ') : sel.type === 'trial' ? L(sel.trial).toUpperCase() + '  ·  ' : '') + (openS ? L(C.sub).toUpperCase() : ''), tx + 2, 374, 9, sel.type === 'boss' ? D.CRIMSON : 'rgba(239,228,204,0.7)', 2.5, false, 'left');
     g.font = 'italic 400 16px ' + D.SERIF; g.fillStyle = 'rgba(239,228,204,0.85)';
-    var qt = openS ? qt(L(C.quote || (sel.type === 'boss' ? chap.quote : { es: '', en: '' }))) : T('Vence el duelo anterior para conocer a este rival.', 'Beat the previous duel to meet this rival.');
-    if (sel.type === 'boss' && openS) qt = qt(L(chap.quote));
-    wrapText(g, qt, W - tx - 70).slice(0, 2).forEach(function (ln, li) { g.fillText(ln, tx, 404 + li * 21); });
+    var qtx2 = openS ? quoteL(L(C.quote || (sel.type === 'boss' ? chap.quote : { es: '', en: '' }))) : T('Vence el duelo anterior para conocer a este rival.', 'Beat the previous duel to meet this rival.');
+    if (sel.type === 'boss' && openS) qtx2 = quoteL(L(chap.quote));
+    wrapText(g, qtx2, W - tx - 70).slice(0, 2).forEach(function (ln, li) { g.fillText(ln, tx, 404 + li * 21); });
     if (openS && C.wkey) spaced(g, T('ARMA: ', 'WEAPON: ') + L({ es: WEAPON_NAMES[C.wkey][0], en: WEAPON_NAMES[C.wkey][1] }).toUpperCase() + '   ·   ' + T('ESTILO: ', 'STYLE: ') + L({ es: (STYLE_NAMES[C.style] || STYLE_NAMES.balanced)[0], en: (STYLE_NAMES[C.style] || STYLE_NAMES.balanced)[1] }).toUpperCase(), tx + 2, 456, 8.5, 'rgba(239,228,204,0.6)', 2, false, 'left');
     else if (openS && C.trait) spaced(g, L(C.trait).toUpperCase(), tx + 2, 456, 8.5, 'rgba(239,228,204,0.6)', 2, false, 'left');
     // dificultad
@@ -5072,7 +5121,7 @@
     var dk = ease((App.time - (CH.selAt || 0)) / 0.3) * enterK(0.3);
     g.save(); g.globalAlpha = dk;
     if (lockedS) serif(g, cs.secret ? T('Algo se mueve en la oscuridad… gana un duelo sin recibir daño.', 'Something stirs in the dark… win a duel without taking damage.') : T('Vence el capítulo anterior para abrir este.', 'Beat the previous chapter to open this one.'), W / 2, y0 + chh + 34, 17, 'rgba(239,228,204,0.7)', true);
-    else serif(g, qt(L(cs.quote)), W / 2, y0 + chh + 34, 18, D.BONE, true);
+    else serif(g, quoteL(L(cs.quote)), W / 2, y0 + chh + 34, 18, D.BONE, true);
     if (!lockedS) {
       var pr = { x: W / 2 - 100, y: y0 + chh + 56, w: 200, h: 38 }, hp = inRect(m, pr);
       plate(g, pr.x + 6, pr.y + 19, pr.w - 12, 38, hp ? 'hot' : 'primary');
@@ -5286,7 +5335,7 @@
       var bossW = !M.newSecret && M.mode === 'story' && win && !M.tutorialMatch && !M.opts.road && !App.run && !M.opts.custom && !M.opts.training && BQ[M.ch];
       if (M.firstWin && !bossW && !M.newSecret) msg = '«' + T('Tu primer corte. El camino empieza aquí.', 'Your first cut. The road begins here.') + '»   — ' + T('el maestro', 'the master');
       if (M.newSecret && M.newUnlock) M.unlockNote = true;
-      if (bossW) { M.unlockNote = !!M.newUnlock; msg = qt(T(BQ[M.ch][0], BQ[M.ch][1])) + '   — ' + cap(M.f[1].C.name); if (M.ch === MAIN - 1) msg += '      ' + T('Fin del primer camino.', 'The first road ends.'); }
+      if (bossW) { M.unlockNote = !!M.newUnlock; msg = quoteL(T(BQ[M.ch][0], BQ[M.ch][1])) + '   — ' + cap(M.f[1].C.name); if (M.ch === MAIN - 1) msg += '      ' + T('Fin del primer camino.', 'The first road ends.'); }
       if (!msg && win && M.mode === 'story' && M.f[1].C.quote) msg = '«' + L(M.f[1].C.quote) + '»   — ' + cap(M.f[1].C.name);   // nunca una raya sin frase
       if (msg) { g.fillStyle = ACC; g.fillRect(64, 142, 40 * rk, 1.5); g.save(); g.globalAlpha = rk; g.font = 'italic 500 20px ' + D.SERIF; g.fillStyle = bossW ? '#f4ead6' : '#f0c9c0'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(msg, 118, 143); g.restore(); }
       // cifras grandes
@@ -5582,10 +5631,17 @@
     if (cv.month && typeof cv.month === 'object' && isFinite(cv.month.m) && isFinite(cv.month.days) && +cv.month.m <= Math.floor(todayKey() / 100)) { if (!S.month || cv.month.m > S.month.m) S.month = { m: +cv.month.m, days: +cv.month.days, got: {} }; if (cv.month.m === S.month.m) { S.month.days = Math.max(S.month.days || 0, +cv.month.days); S.month.got = S.month.got || {}; for (var mg in (cv.month.got || {})) if (cv.month.got[mg]) S.month.got[mg] = true; } }
     cleanSave(); migrateLevels();
   }
+  // carga diferida de las traducciones (si no vinieron ya en la página)
+  if (!D.DICT_READY && GAME_SRC && typeof document !== 'undefined') { setTimeout(function () { try { var ls = document.createElement('script'); ls.src = GAME_SRC.replace(/game\.js/, 'lang.js'); ls.async = true; ls.onload = function () { try { SP_W.clear(); GTC.clear(); langDom(); } catch (e) {} }; document.body.appendChild(ls); } catch (e) {} }, 0); }
   D.Portal.init().then(function () {
-    D.Portal.loadingStart(); D.Portal.loadingFinished();
+    // Y8: los logros ya ganados antes (en este aparato) se suben una vez por sesión, de a uno y con calma
+    if (D.Portal.name === 'y8') { var y8q = []; ACH.forEach(function (a0) { if (S.ach[a0.id]) y8q.push([a0.id, a0.en]); }); var y8n = function () { var it = y8q.shift(); if (!it) return; D.Portal.award(it[0], it[1]); setTimeout(y8n, 1500); }; setTimeout(y8n, 4000); }
     // si la nube del portal tiene una partida más nueva, se usa esa
     try { var cs = D.Portal.cloudGet('usc.settings'); if (cs) { mergeSave(JSON.parse(cs)); saveSettings(); } } catch (e) {}
+    D.Portal.loadingStart(); D.Portal.loadingFinished();
+    // en los portales, el jugador nuevo no pasa por «pulsa una tecla»: el menú sale al cargar, con «Aprender a pelear» ya marcado
+    // (Ale prefiere que vea el menú antes de pelear; gameplayStart sale recién cuando empieza el duelo)
+    if (D.Portal.name !== 'none' && App.screen === 'intro' && !App.M && !App.transFn) { App.screen = 'title'; App.cutDone = true; App.enterT = 0; App.menuIdx = 0; }
   });
   try { canvas.focus(); } catch (e) {}
   requestAnimationFrame(frame);

@@ -9,7 +9,8 @@ D.Portal = (function () {
   function cg() { return window.CrazyGames && window.CrazyGames.SDK; }
   var y8sdk = null;
   // Y8: los IDs se ponen al publicar (ver docs/PORTALES.md)
-  var Y8_IDS = { appId: '', gameId: '' };
+  var Y8_IDS = { appId: '6b2180229bdb6eb7baa2119f', gameId: '301545' };
+  var Y8_KEYS = {"first": "50559c8d5008b54d080f", "tutorial": "48e273bf98350b8686d2", "gorran": "ae89172dd1af09f2f6f5", "sefa": "c72c92fd027a19c54236", "ilsa": "412555f4f98fefa35259", "ilun": "b62463021a0f3ceededf", "kesh": "4d4dbb5a444c6da8430a", "sombra": "e4fb747d06b5393f5410", "ending": "d48086e388613b055d1f", "oru": "7bd958305864914de9c8", "allpaths": "a4d231a89ccc6f91220c", "parry100": "50d55985cc7233a2901f", "hits1000": "3caee37b7cd7f3092828", "counter10": "0362bfc0bfe341f62722", "disarm": "4d594058b1d155a99a75", "lock": "342fcb38cf40c50c890d", "edge10": "7c99ece4d231173805f8", "flawless": "b6a3eea96eea8d72ca7b", "bossfast": "591d02164e6e15d8e6f5", "bossflawless": "8fb4f33b3f0b0b14fe18", "bridge": "154f3ef751c9f58a27ed", "clutch": "885dc2176ff05d7f45cb", "legend": "1772f38ff192779d9c28", "arcade": "5d640eafeef5498c7343", "survival10": "8f487de512bcebda934a", "tourney": "be310ca624fd8690db41", "days7": "1d40c5f3a010c6cad5af", "buy": "9b637f3ffecc95a59a4b", "wins100": "8d605cc9e4e06b06227c", "story": "a6feca2a75f74b1346f8", "parry1": "8cccca3424f1569e80ea", "guard25": "80e6a27e36f444f86e6a", "dodge25": "e79af1802f7eea470de1", "specialwin": "d706635d7c160b47c1d7", "stances": "e8e012eef34d0ba7c742", "parry5": "e6e70df6620752cef7e9", "truelegend": "b0041d4dba66ecffd2cc", "tower20": "1022b7f663217989d501", "daily": "d20b6ef29ad8935d9dfc", "mirror": "adbf3111496f975ac4e9"};   // id del logro → «Unlock Key» que asignó Y8 (docs/y8-logros/y8-keys.json, los 40)
 
   var P = {
     get name() { return name; },
@@ -115,6 +116,14 @@ D.Portal = (function () {
     // guardado en la nube: CrazyGames lo sincroniza si el jugador tiene cuenta
     cloudGet: function (k) { try { if (name === 'crazygames' && cg().data) return cg().data.getItem(k); } catch (e) {} return null; },
     cloudSet: function (k, v) { try { if (name === 'crazygames' && cg().data) cg().data.setItem(k, v); } catch (e) {} },
+    // logros de Y8: título exacto y clave del portal (por defecto, la clave es el id del logro; si Y8 genera otra, va en Y8_KEYS)
+    award: function (id, title) {
+      try {
+        if (name !== 'y8' || !y8sdk || !y8sdk.awardAchievement || !title) return;
+        var pr = y8sdk.awardAchievement({ achievement: title, achievementKey: Y8_KEYS[id] || id, overwrite: false, allowDuplicates: false });
+        if (pr && pr.catch) pr.catch(function () {});   // sin sesión de Y8, repetido (505) o sin crear (503): no pasa nada
+      } catch (e) {}
+    },
     happyTime: function () {
       try { if (name === 'crazygames') cg().game.happytime(); } catch (e) {}
     }
