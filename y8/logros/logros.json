@@ -1,0 +1,338 @@
+[
+  {
+    "key": "first",
+    "title_en": "First edge",
+    "description_en": "Win your first duel",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "first.png"
+  },
+  {
+    "key": "gorran",
+    "title_en": "The still moon falls",
+    "description_en": "Defeat Tetsuo",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "gorran.png"
+  },
+  {
+    "key": "sefa",
+    "title_en": "The heron grounded",
+    "description_en": "Defeat Sayo",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "sefa.png"
+  },
+  {
+    "key": "ilsa",
+    "title_en": "Eye of the storm",
+    "description_en": "Defeat Rin",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "ilsa.png"
+  },
+  {
+    "key": "ilun",
+    "title_en": "The student surpasses the master",
+    "description_en": "Defeat master Kaede",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "ilun.png"
+  },
+  {
+    "key": "kesh",
+    "title_en": "Mist cleared",
+    "description_en": "Defeat Kiri and his apprentice",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "kesh.png"
+  },
+  {
+    "key": "sombra",
+    "title_en": "Shadowless",
+    "description_en": "Defeat your own shadow",
+    "difficulty": "Hard",
+    "hidden": true,
+    "icon": "sombra.png"
+  },
+  {
+    "key": "oru",
+    "title_en": "The unseen",
+    "description_en": "Defeat Kage in the dark",
+    "difficulty": "Hard",
+    "hidden": true,
+    "icon": "oru.png"
+  },
+  {
+    "key": "flawless",
+    "title_en": "Unfallen flower",
+    "description_en": "Win without taking damage",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "flawless.png"
+  },
+  {
+    "key": "parry100",
+    "title_en": "Steel dance",
+    "description_en": "100 parries in total",
+    "difficulty": "Hard",
+    "hidden": false,
+    "icon": "parry100.png"
+  },
+  {
+    "key": "hits1000",
+    "title_en": "A thousand cuts",
+    "description_en": "1000 hits in total",
+    "difficulty": "Hard",
+    "hidden": false,
+    "icon": "hits1000.png"
+  },
+  {
+    "key": "counter10",
+    "title_en": "Sharp reply",
+    "description_en": "10 counters in total",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "counter10.png"
+  },
+  {
+    "key": "arcade",
+    "title_en": "Six moons",
+    "description_en": "Clear arcade mode",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "arcade.png"
+  },
+  {
+    "key": "survival10",
+    "title_en": "Deep root",
+    "description_en": "Reach wave 10",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "survival10.png"
+  },
+  {
+    "key": "legend",
+    "title_en": "Legend",
+    "description_en": "Win a duel on Legend",
+    "difficulty": "Hard",
+    "hidden": false,
+    "icon": "legend.png"
+  },
+  {
+    "key": "disarm",
+    "title_en": "Empty hands",
+    "description_en": "Disarm a rival",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "disarm.png"
+  },
+  {
+    "key": "lock",
+    "title_en": "Willpower",
+    "description_en": "Win a blade lock",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "lock.png"
+  },
+  {
+    "key": "bridge",
+    "title_en": "Broken rope",
+    "description_en": "Win after the bridge falls",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "bridge.png"
+  },
+  {
+    "key": "ending",
+    "title_en": "Six moons unfallen",
+    "description_en": "See the secret ending",
+    "difficulty": "Hard",
+    "hidden": true,
+    "icon": "ending.png"
+  },
+  {
+    "key": "tutorial",
+    "title_en": "First steps",
+    "description_en": "Finish the tutorial",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "tutorial.png"
+  },
+  {
+    "key": "allpaths",
+    "title_en": "Every path walked",
+    "description_en": "Clear every duel on all six chapter maps",
+    "difficulty": "Hard",
+    "hidden": false,
+    "icon": "allpaths.png"
+  },
+  {
+    "key": "bossflawless",
+    "title_en": "Untouchable",
+    "description_en": "Defeat a boss without taking damage",
+    "difficulty": "Hard",
+    "hidden": false,
+    "icon": "bossflawless.png"
+  },
+  {
+    "key": "bossfast",
+    "title_en": "Lightning",
+    "description_en": "Defeat a boss in under 45 s",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "bossfast.png"
+  },
+  {
+    "key": "clutch",
+    "title_en": "Back from the edge",
+    "description_en": "Win with less than 10% health",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "clutch.png"
+  },
+  {
+    "key": "wins100",
+    "title_en": "Veteran",
+    "description_en": "Win 100 duels",
+    "difficulty": "Hard",
+    "hidden": false,
+    "icon": "wins100.png"
+  },
+  {
+    "key": "edge10",
+    "title_en": "Quickest blade",
+    "description_en": "Win 10 quick draws",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "edge10.png"
+  },
+  {
+    "key": "tower10",
+    "title_en": "First guardian",
+    "description_en": "Clear floor 10 of the Tower",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "tower10.png"
+  },
+  {
+    "key": "tower25",
+    "title_en": "Halfway up",
+    "description_en": "Clear floor 25 of the Tower",
+    "difficulty": "Hard",
+    "hidden": false,
+    "icon": "tower25.png"
+  },
+  {
+    "key": "tower50",
+    "title_en": "Top of the tower",
+    "description_en": "Clear floor 50 of the Tower",
+    "difficulty": "Hard",
+    "hidden": false,
+    "icon": "tower50.png"
+  },
+  {
+    "key": "tourney",
+    "title_en": "Champion",
+    "description_en": "Win a tourney",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "tourney.png"
+  },
+  {
+    "key": "days7",
+    "title_en": "Seven moons",
+    "description_en": "Play 7 days in a row",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "days7.png"
+  },
+  {
+    "key": "buy",
+    "title_en": "Dressed for war",
+    "description_en": "Buy something in the shop",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "buy.png"
+  },
+  {
+    "key": "c_parry10",
+    "title_en": "Win with 10 parries",
+    "description_en": "Challenge: win with 10 parries",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "c_parry10.png"
+  },
+  {
+    "key": "c_noblock",
+    "title_en": "Win without blocking once",
+    "description_en": "Challenge: win without blocking once",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "c_noblock.png"
+  },
+  {
+    "key": "c_noroll",
+    "title_en": "Win without rolling",
+    "description_en": "Challenge: win without rolling",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "c_noroll.png"
+  },
+  {
+    "key": "c_fast",
+    "title_en": "Win in under 20 s",
+    "description_en": "Challenge: win in under 20 s",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "c_fast.png"
+  },
+  {
+    "key": "c_heavyonly",
+    "title_en": "Win with heavy strikes only",
+    "description_en": "Challenge: win with heavy strikes only",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "c_heavyonly.png"
+  },
+  {
+    "key": "c_charged",
+    "title_en": "Finish with a charged strike",
+    "description_en": "Challenge: finish with a charged strike",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "c_charged.png"
+  },
+  {
+    "key": "c_low",
+    "title_en": "Win without leaving low stance",
+    "description_en": "Challenge: win without leaving low stance",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "c_low.png"
+  },
+  {
+    "key": "c_counter3",
+    "title_en": "Win with 3 counters",
+    "description_en": "Challenge: win with 3 counters",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "c_counter3.png"
+  },
+  {
+    "key": "c_special2",
+    "title_en": "Use two specials in one duel",
+    "description_en": "Challenge: use two specials in one duel",
+    "difficulty": "Easy",
+    "hidden": false,
+    "icon": "c_special2.png"
+  },
+  {
+    "key": "c_flawless",
+    "title_en": "Win without taking damage",
+    "description_en": "Challenge: win without taking damage",
+    "difficulty": "Medium",
+    "hidden": false,
+    "icon": "c_flawless.png"
+  }
+]
