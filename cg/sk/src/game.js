@@ -465,7 +465,7 @@
     this.sparks = []; this.blood = []; this.decals = []; this.dustP = []; this.pieces = []; this.slashes = []; this.waves = []; this.clipSnaps = []; this.camKick = 0;
     this.flash = 0; this.cut = null; this.bars = 70; this.barsTarget = 70;
     this.phase = 'intro'; this.pt = 0; this.realT = 0; this.fightT = 0;
-    if (this.tut && App.fastTut) { App.fastTut = false; this.pt = 2.0; this.f[0].x = 330; this.f[1].x = 870; }   // arranque rápido en portales: sin la caminata de entrada (queda «En guardia»)
+    if (this.tut) { this.pt = 2.55; this.f[0].x = 330; this.f[1].x = 870; }   // tutorial sin la caminata de entrada: «En guardia» breve y a pelear
     if (opts.assist && this.mode === 'story' && this.f[1]) { this.f[1].hp = Math.round(this.f[1].C.hp * 0.85); this.assistNote = true; }
     this.popups = []; this.winner = null; this.cine = null; App.coinPop = null;
     this.f.forEach(function (f) { f.state = 'intro'; });
@@ -2942,7 +2942,9 @@
         // estilo cine: número, rayita roja y la opción elegida en cursiva
         if (on) { g.fillStyle = ACC; g.fillRect(x - 32, yy + 1, 18 * k, 2); }
         g.save(); g.font = (on ? 'italic 700 ' : '600 ') + '10px ' + D.SANS; g.fillStyle = on ? '#d9434d' : 'rgba(244,234,214,0.3)'; g.textAlign = 'left'; g.fillText(('0' + (i + 1)).slice(-2), x, yy + 3); g.restore();
-        g.textAlign = 'left'; g.fillStyle = on ? '#fff8ec' : 'rgba(244,234,214,0.46)';
+        // botón principal (el tutorial del jugador nuevo): pincelada carmesí detrás, siempre visible
+        if (it.primary) { g.save(); g.globalAlpha *= on ? 0.95 : 0.6; brush(g, x - 22, yy + 1, tw + 74, 40, 1, 77, D.CRIMSON, 0.85 + 0.1 * Math.sin(App.time * 3)); g.restore(); }
+        g.textAlign = 'left'; g.fillStyle = on || it.primary ? '#fff8ec' : 'rgba(244,234,214,0.46)';
         if (on && S.gfx > 0) { g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = 12; }
         g.fillText(it.label, x + 34 + k * 4, yy); g.shadowBlur = 0;
         if (on && it.desc) spaced(g, it.desc.toUpperCase(), x + 34 + tw + 26, yy + 3, 9, 'rgba(244,234,214,' + 0.6 * k + ')', 3.4, false, 'left');
@@ -3000,7 +3002,7 @@
     if (mode === 'versus' && opts && opts.p1 && !opts.cinema) { S.favs = S.favs || {}; S.favs[opts.p1] = (S.favs[opts.p1] || 0) + 1; }
     dropClip();
     var fn = function () { App.M = new Match(mode, ch, opts); App.screen = 'fight'; App.overlay = null; App.menuIdx = 0; D.Audio.wind(0.28, 1); };
-    if (quick) { D.Portal.gameplayStop(); fn(); } else { transition(fn, 0.55); App.transPhrase = mode === 'story' && opts && !opts.road && !opts.run && !opts.custom && !opts.training && !D.forceTutorial && ch < MAIN ? BOSSPH[ch] : null; }
+    if (quick) { D.Portal.gameplayStop(); fn(); } else { transition(fn, D.forceTutorial ? 0 : 0.55); App.transPhrase = mode === 'story' && opts && !opts.road && !opts.run && !opts.custom && !opts.training && !D.forceTutorial && ch < MAIN ? BOSSPH[ch] : null; }
   }
   // antes de cada jefe, una frase fija de su capítulo (no una al azar)
   var BOSSPH = [['Nadie es inamovible para siempre.', 'No one stays immovable forever.'], ['Una hoja que cae nunca avisa.', 'A falling leaf never warns.'], ['El puente solo aguanta a una.', 'The bridge holds only one.'], ['El alumno es la última lección del maestro.', "The student is the master's last lesson."], ['La niebla esconde, pero no protege.', 'Mist hides, but it does not protect.'], ['Tu sombra conoce tus costumbres.', 'Your shadow knows your habits.']];
@@ -3399,7 +3401,7 @@
     var lvTxt = nd ? (nd.lv === LV_N - 1 ? T(' · jefe', ' · boss') : nd.lv === LV_N - 2 ? T(' · prueba', ' · trial') : T(' · duelo ', ' · duel ') + (nd.lv + 1) + ' / ' + LV_N) : '';
     return [
       bakSave() ? { label: T('Recuperar partida', 'Recover saved game'), desc: T('hay una copia de tu progreso', 'a copy of your progress was found'), act: function () { var bk = bakSave(); if (!bk) return; mergeSave(bk); cleanSave(); saveSettings(); try { localStorage.removeItem('usc.settings.bak'); } catch (e) {} BAK.v = null; toast(T('PARTIDA RECUPERADA', 'GAME RECOVERED'), T('tu progreso volvió', 'your progress is back')); } } : null,
-      tutNew ? { label: T('Aprender a pelear', 'Learn to fight'), desc: T('un minuto, sin presión', 'one minute, no pressure'), act: function () { D.forceTutorial = true; startMatch('story', false, 0); } } : null,
+      tutNew ? { primary: true, label: T('Aprender a pelear', 'Learn to fight'), desc: T('un minuto, sin presión', 'one minute, no pressure'), act: function () { D.forceTutorial = true; startMatch('story', false, 0); } } : null,
       nd ? { label: T('Continuar', 'Continue'), desc: (S.lang !== 'es' && S.xl === 'ja' ? '第' + RN[nd.ch] + '章' : T('cap. ', 'ch. ') + RN[nd.ch]) + lvTxt, act: function () { var go2 = function () { startLevel(nd.ch, nd.lv); }, go1 = function () { if (!taleSeen(nd.ch, 'intro') && levelsDone(nd.ch) === 0) playTale(nd.ch, 'intro', go2); else go2(); }; if (nd.ch > 0 && levelsDone(nd.ch) === 0 && !taleSeen(nd.ch - 1, 'outro') && TALES[nd.ch - 1] && TALES[nd.ch - 1].outro) playTale(nd.ch - 1, 'outro', go1); else go1(); } } : null,
       { label: T('Historia', 'Story'), desc: T('seis capítulos, sesenta duelos', 'six chapters, sixty duels'), act: function () { go('chapters'); } },
       { label: T('Modos', 'Modes'), desc: T('arcade · desafíos · con amigos · práctica', 'arcade · challenges · with friends · practice'), act: function () { go('modes'); } },
@@ -5637,12 +5639,9 @@
     // si la nube del portal tiene una partida más nueva, se usa esa
     try { var cs = D.Portal.cloudGet('usc.settings'); if (cs) { mergeSave(JSON.parse(cs)); saveSettings(); } } catch (e) {}
     D.Portal.loadingStart(); D.Portal.loadingFinished();
-    // en los portales, un jugador NUEVO entra directo al tutorial (sin intro, título ni menú): se juega en ~1 s, no en 16
-    var newbie = !(S.progress || 0) && !((S.stats && S.stats.fights) || 0); try { if (localStorage.getItem('usc.tutDone')) newbie = false; } catch (e) {}
-    if (D.Portal.name !== 'none' && newbie && !App.M && (App.screen === 'intro' || App.screen === 'title') && !App.transFn) {
-      S.introSeen = 1; App.cutDone = true; App.leftTitle = true; App.todayShown = true; App.fastTut = true; D.forceTutorial = true;
-      startMatch('story', true, 0); D.Portal.gameplayStart();
-    }
+    // en los portales, el jugador nuevo no pasa por «pulsa una tecla»: el menú sale al cargar, con «Aprender a pelear» ya marcado
+    // (Ale prefiere que vea el menú antes de pelear; gameplayStart sale recién cuando empieza el duelo)
+    if (D.Portal.name !== 'none' && App.screen === 'intro' && !App.M && !App.transFn) { App.screen = 'title'; App.cutDone = true; App.enterT = 0; App.menuIdx = 0; }
   });
   try { canvas.focus(); } catch (e) {}
   requestAnimationFrame(frame);
