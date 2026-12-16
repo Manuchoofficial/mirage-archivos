@@ -1,5 +1,7 @@
 // Base: constantes, utilidades, teclado/táctil y sonido sintetizado.
 var D = window.D = {};
+// carpeta base del juego (para audio/): sale de dónde se cargó este archivo
+D.BASE = (function () { try { var cs = document.currentScript && document.currentScript.src; return cs ? cs.replace(/src\/core\.js.*$/, '') : ''; } catch (e) { return ''; } })();
 
 D.H = 540;
 // ancho lógico según la pantalla: en celulares alargados el juego llena todo el ancho (sin franjas)
@@ -107,7 +109,7 @@ D.Input = (function () {
 
 // ---------------- Sonido (todo sintetizado) ----------------
 D.Audio = (function () {
-  var ac = null, master, sfx, amb, noise, windGain, windBP, drumGain;
+  var ac = null, master, mbus = null, sfx, amb, noise, windGain, windBP, drumGain;
   var adPlaying = false, platMuted = false, muted = false, adMuted = false, hidden = false, lastPlay = {}, sfxVol = 1, unlockFailed = false;
   var on = true;
   try { on = localStorage.getItem('usc.sound') !== '0'; } catch (e) {}
@@ -119,11 +121,12 @@ D.Audio = (function () {
     try { ac = new A(); } catch (e) { unlockFailed = true; ac = null; return; }
     // limitador: evita que varios sonidos juntos saturen
     var comp = ac.createDynamicsCompressor();
-    comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.2;
+    comp.threshold.value = -10; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.006; comp.release.value = 0.25;   // suave: las grabaciones reales no se aplastan
     // segunda etapa: limitador duro (ningún pico pasa de ~-2 dB aunque suenen muchos golpes con la música)
     var lim = ac.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
     comp.connect(lim); lim.connect(ac.destination);
     master = ac.createGain(); master.connect(comp);
+    mbus = ac.createGain(); mbus.connect(lim);   // la música va aparte: sin compresor (solo el limitador de picos), suena abierta y en estéreo
     sfx = ac.createGain(); sfx.gain.value = 0.62 * sfxVol; sfx.connect(master);
     amb = ac.createGain(); amb.gain.value = 0.8; amb.connect(master);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
@@ -138,6 +141,7 @@ D.Audio = (function () {
     lfo.connect(lg); lg.connect(windBP.frequency); lfo.start();
     windGain.gain.setTargetAtTime(0.28 * ambVol, ac.currentTime, 1.5);
     apply();
+    setTimeout(loadSamples, 300);
     if (D.Music) D.Music.start();
   }
   function brown() {
@@ -149,6 +153,7 @@ D.Audio = (function () {
     if (!ac) return;
     var aud = on && !adMuted && !platMuted && !hidden;
     master.gain.setTargetAtTime(aud ? 1 : 0, ac.currentTime, 0.04);
+    if (mbus) mbus.gain.setTargetAtTime(aud ? 1 : 0, ac.currentTime, 0.04);
     // sin sonido, el audio se duerme para no gastar batería
     clearTimeout(apply.t); if (!aud) apply.t = setTimeout(function () { try { if (ac.state === 'running') ac.suspend(); } catch (e) {} }, 300); else { try { if (ac.state !== 'running' && ac.state !== 'closed') { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } } catch (e) {} }
   }
@@ -174,6 +179,50 @@ D.Audio = (function () {
     var g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(sfx); s.start(t, Math.max(0, Math.min(Math.random(), (s.buffer ? s.buffer.duration : 1) - dur - 0.06))); s.stop(t + dur + 0.05);
   }
+  // ---- SONIDOS REALES: todo efecto es una grabación (CC0: BigSoundBank, OpenGameArt). Nada inventado por código,
+  // salvo el viento. Si una grabación aún no cargó, ese sonido queda en silencio (nunca uno sintetizado) ----
+  var SMP = {}, SMP_FILES = { swL: [4, 'wav'], swH: [4, 'wav'], clash: [6, 'wav'], shing: [3, 'wav'], punch: [3, 'wav'], step: [3, 'wav'], fall: [2, 'wav'], heart: [1, 'wav'], cloth: [2, 'wav'], ring: [1, 'wav'], wood: [1, 'wav'], thunder: [1, 'mp3'], drum: [1, 'mp3'], bell: [1, 'mp3'], breath: [1, 'mp3'], amb_rain: [0, 'mp3'], amb_crickets: [0, 'mp3'], amb_fire: [0, 'mp3'] };
+  function loadOne(g, url) { try { fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (ab) { if (!ab) return; ac.decodeAudioData(ab, function (bf) { SMP[g].push(bf); if (g.indexOf('amb_') === 0 && ambKind === g.slice(4)) { var k0 = ambKind; ambKind = null; setAmbKind(k0); } }, function () {}); }).catch(function () {}); } catch (e) {} }
+  function loadSamples() {
+    if (!ac || loadSamples.done) return; loadSamples.done = true;
+    Object.keys(SMP_FILES).forEach(function (g) {
+      SMP[g] = []; var n = SMP_FILES[g][0], ext = SMP_FILES[g][1];
+      if (!n) loadOne(g, D.BASE + 'audio/' + g + '.' + ext); else for (var i = 1; i <= n; i++) loadOne(g, D.BASE + 'audio/' + g + i + '.' + ext);
+    });
+  }
+  function smp(g, gain, rate, delay) {
+    var L = SMP[g]; if (!ac || !L || !L.length) return true;
+    var src = ac.createBufferSource(), gn = ac.createGain(); src.buffer = L[Math.floor(Math.random() * L.length)];
+    src.playbackRate.value = (rate || 1) * (0.95 + Math.random() * 0.1); gn.gain.value = (gain || 1) * (0.9 + Math.random() * 0.2);
+    src.connect(gn); gn.connect(sfx); src.start(ac.currentTime + Math.max(0, delay || 0)); return true;
+  }
+  // cada sonido del juego → su grabación real (siempre devuelve true: el sintetizado ya no suena)
+  var SREP = {
+    ink: function () { return smp('cloth', 0.22, 1.3); },
+    swing: function (heavy) { return smp(heavy ? 'swH' : 'swL', heavy ? 0.65 : 0.5, heavy ? 0.92 : 1.05); },
+    clang: function (heavy) { return smp('clash', heavy ? 1.3 : 1, heavy ? 0.9 : 1.08); },
+    parry: function () { smp('clash', 1.35, 1.22); return smp('ring', 0.35, 1.3); },
+    hit: function (heavy) { smp(heavy ? 'swH' : 'swL', 0.35, 0.85); return smp('punch', heavy ? 1.4 : 1.05, heavy ? 0.82 : 1); },
+    armor: function () { return smp('clash', 0.45, 0.7); },
+    roll: function () { return smp('cloth', 0.45, 0.9); },
+    step: function () { return smp('step', 0.22, 1.05); },
+    jump: function () { return smp('cloth', 0.32, 1.25); },
+    land: function () { return smp('fall', 0.3, 1.25); },
+    glint: function (danger) { return smp('ring', danger ? 0.3 : 0.18, danger ? 0.95 : 1.4); },
+    broken: function () { smp('ring', 0.5, 0.7); return smp('clash', 1.1, 0.6); },
+    drum: function (delay, f0, vol) { return smp('drum', (vol || 0.8) * 0.9, (f0 || 110) / 110, delay || 0); },
+    shing: function () { return smp('shing', 1.1, 1); },
+    special: function () { smp('swH', 0.5, 0.8); return smp('shing', 0.9, 0.85); },
+    spiritFull: function () { return smp('bell', 0.32, 1.5); },
+    perfect: function () { smp('clash', 0.35, 1.4); return smp('bell', 0.3, 2); },
+    click: function () { return smp('wood', 0.3, 1.1); },
+    kotoOk: function () { smp('wood', 0.35, 1.25); return smp('bell', 0.1, 2.4); },
+    kotoBack: function () { return smp('wood', 0.3, 0.85); },
+    taiko: function () { return smp('drum', 0.9, 0.9); },
+    thunder: function () { return smp('thunder', 0.9, 1); },
+    breath: function () { return smp('breath', 0.45, 1); },
+    heartbeat: function () { return smp('heart', 0.8, 1); }
+  };
   var S = {
     // pincel sobre papel: un barrido suave y áspero (para los kanjis que se pintan)
     ink: function () { nz(0.42, 0.22, 'bandpass', 900, 0.8, 0, 2600); nz(0.25, 0.12, 'highpass', 3500, 0.5, 0.12); },
@@ -228,38 +277,33 @@ D.Audio = (function () {
   };
   var ambVol = 1, lastWind = 0.28;
   // ambiente del escenario: grillos de noche, lluvia, chasquidos del fuego
-  var ambKind = null, ambRain = null, ambTimer = null;
-  function ambTick() {
-    if (!ac || !on || adMuted || platMuted || hidden || ambVol <= 0.01) return;
-    var r = Math.random();
-    if (ambKind === 'crickets' && r < 0.16) { var f0 = 4100 + Math.random() * 500; for (var i = 0; i < 3; i++) osc('sine', f0, f0 * 0.98, 0.035, 0.016 * ambVol, i * 0.07); }
-    else if (ambKind === 'fire' && r < 0.45) nz(0.02 + Math.random() * 0.03, (0.04 + Math.random() * 0.05) * ambVol, 'highpass', 2500 + Math.random() * 2000, 0.8);
-  }
+  var ambKind = null, ambRain = null;
   function setAmbKind(k) {
     if (!ac) { ambKind = undefined; return; }   // sin audio todavía: se vuelve a pedir cuando exista
     if (k === ambKind) return; ambKind = k;
+    // fuera el ambiente anterior (con fundido)
     if (ambRain) { try { ambRain.g.gain.setTargetAtTime(0, ac.currentTime, 0.4); var old = ambRain; setTimeout(function () { try { old.s.stop(); } catch (e) {} }, 1500); } catch (e) {} ambRain = null; }
-    if (!ac) return;
-    if (k === 'rain' && noise) { var s = ac.createBufferSource(); s.buffer = noise; s.loop = true; var f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.4; var g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx); s.start(); g.gain.setTargetAtTime(0.06 * ambVol, ac.currentTime, 0.8); ambRain = { s: s, g: g }; }
-    if ((k === 'crickets' || k === 'fire') && !ambTimer) ambTimer = setInterval(ambTick, 120);
-    else if (!(k === 'crickets' || k === 'fire') && ambTimer) { clearInterval(ambTimer); ambTimer = null; }
+    // lluvia, grillos o fuego: grabaciones reales en bucle (si aún no cargaron, silencio)
+    var L = SMP['amb_' + k], lvl = { rain: 0.32, crickets: 0.16, fire: 0.3 }[k];
+    if (L && L.length && lvl) { var s = ac.createBufferSource(); s.buffer = L[0]; s.loop = true; var g = ac.createGain(); g.gain.value = 0; s.connect(g); g.connect(amb); s.start(); g.gain.setTargetAtTime(lvl * ambVol, ac.currentTime, 0.8); ambRain = { s: s, g: g, lvl: lvl }; }
   }
   document.addEventListener('visibilitychange', function () { hidden = document.hidden; apply(); });
   return {
     unlock: unlock,
     play: function (n, a, b, c) {
-      if (!ac || !S[n]) return;
+      if (!ac || !SREP[n]) return;
       // el mismo sonido no se apila más de una vez cada 60 ms
       var now = ac.currentTime;
       if (lastPlay[n] !== undefined && now - lastPlay[n] < 0.06) return;
       lastPlay[n] = now;
       VP = n === 'click' || n === 'ink' ? 1 : 0.96 + Math.random() * 0.08; VG = 0.88 + Math.random() * 0.2;
-      try { S[n](a, b, c); } finally { VP = 1; VG = 1; }
+      try { if (SREP[n]) SREP[n](a, b, c); } finally { VP = 1; VG = 1; }   // solo grabaciones reales
     },
     ctx: function () { return ac; },
     sfxNode: function () { return master; },
+    musicNode: function () { return mbus || master; },
     wind: function (v, tc) { lastWind = v; if (windGain) windGain.gain.setTargetAtTime(v * ambVol, ac.currentTime, tc || 0.3); },
-    setAmb: function (v) { ambVol = v; if (windGain) windGain.gain.setTargetAtTime(lastWind * ambVol, ac.currentTime, 0.1); if (ambRain) ambRain.g.gain.setTargetAtTime(0.06 * ambVol, ac.currentTime, 0.2); },
+    setAmb: function (v) { ambVol = v; if (windGain) windGain.gain.setTargetAtTime(lastWind * ambVol, ac.currentTime, 0.1); if (ambRain) ambRain.g.gain.setTargetAtTime((ambRain.lvl || 0.3) * ambVol, ac.currentTime, 0.2); },
     amb: function (k) { setAmbKind(k); return !!ac; },
     adMute: function (m, plat) { if (plat) platMuted = m; else { adMuted = m; adPlaying = m; } apply(); },   // el silencio que pide el portal no lo quita el fin de un anuncio
     adOn: function () { return adPlaying; },
@@ -292,16 +336,30 @@ D.Music = (function () {
   var ROOT = 45;                                           // La
   var phrase = [], phraseAt = 0, droneNodes = null, lastDeg = 4, BREATH = null, wasSilent = false, vol = 1;
   function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  // ---- MÚSICA REAL: dos piezas grabadas por músicos (CC BY 4.0, ver audio/CREDITOS.txt). La música generada por código ya no suena ----
+  var TR = {}, trOut = null, trWant = null;
+  function trackOf(name) {
+    if (TR[name]) return TR[name];
+    try {
+      var el = new Audio(D.BASE + 'audio/m_' + name + '.mp3'); el.loop = true; el.preload = 'auto';
+      var src = ac.createMediaElementSource(el), g = ac.createGain(); g.gain.value = 0; src.connect(g); g.connect(trOut);
+      TR[name] = { el: el, g: g };
+    } catch (e) { TR[name] = { el: null, g: null }; }
+    return TR[name];
+  }
+  function updTrack() {
+    if (!ac || !trOut) return;
+    var want = on && !P.silent ? (P.menu ? 'menu' : 'fight') : null, lvl = (want === 'fight' ? 0.14 : 0.2) * vol;   // la música va de fondo: en el duelo, más baja para que se oigan los golpes
+    if (want) { var t = trackOf(want); if (t.el && t.el.paused) { var pr = t.el.play(); if (pr && pr.catch) pr.catch(function () {}); } if (t.g) t.g.gain.setTargetAtTime(lvl, ac.currentTime, want === trWant ? 0.15 : 0.8); }
+    Object.keys(TR).forEach(function (k) { var t = TR[k]; if (k === want || !t.g) return; t.g.gain.setTargetAtTime(0, ac.currentTime, P.silent && k === trWant ? 0.12 : 0.6); clearTimeout(t.stopT); t.stopT = setTimeout(function () { var w2 = on && !P.silent ? (P.menu ? 'menu' : 'fight') : null; if (w2 !== k && t.el && !t.el.paused && !P.silent) t.el.pause(); }, 2500); });
+    trWant = want;
+  }
   function ensure() {
     if (ac) return true;
     ac = D.Audio.ctx(); if (!ac) return false;
-    out = ac.createGain(); out.gain.value = 0; if (on) out.gain.setTargetAtTime(0.34 * vol, ac.currentTime, 0.9); out.connect(D.Audio.sfxNode());  // la música entra suave
-    // bordón grave que respira
-    var f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 0.6;
-    var g = ac.createGain(); g.gain.value = 0;
-    [ROOT - 12, ROOT - 5].forEach(function (m) { var o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = (Math.random() - 0.5) * 8; o.connect(f); o.start(); droneOsc.push(o); });
-    f.connect(g); g.connect(out); droneNodes = g;
-    timer = setInterval(tick, 40);
+    trOut = ac.createGain(); trOut.gain.value = 1; trOut.connect(D.Audio.musicNode ? D.Audio.musicNode() : D.Audio.sfxNode());
+    out = ac.createGain(); out.gain.value = 0; out.connect(D.Audio.sfxNode());  // la salida de la música vieja (sintetizada) queda muda para siempre
+    // (el bordón y los tambores sintetizados ya no se crean: la música son grabaciones reales)
     return true;
   }
   function note(type, m, t, dur, vol, attack) {
@@ -332,6 +390,7 @@ D.Music = (function () {
     lastDeg = deg;
   }
   function tick() {
+    return;   // ya no hay música generada por código: suenan las piezas reales (updTrack)
     if (!ac || ac.state !== 'running') return;
     if (!on || !D.Audio.audible()) { next = 0; return; }
     if (P.silent !== wasSilent) { wasSilent = P.silent; out.gain.setTargetAtTime(P.silent ? 0 : 0.34 * vol, ac.currentTime, P.silent ? 0.08 : 0.5); }
@@ -360,11 +419,12 @@ D.Music = (function () {
     }
   }
   return {
-    start: function () { ensure(); },
-    setVol: function (v) { vol = v; if (out && on) out.gain.setTargetAtTime(0.34 * vol, ac.currentTime, 0.1); },
-    set: function (o) { for (var k in o) P[k] = o[k]; },
+    start: function () { ensure(); updTrack(); },
+    now: function () { var r = {}; Object.keys(TR).forEach(function (k) { var t = TR[k]; r[k] = t.el ? { playing: !t.el.paused, t: Math.round(t.el.currentTime * 10) / 10, gain: t.g ? Math.round(t.g.gain.value * 100) / 100 : 0 } : null; }); return { want: trWant, tracks: r }; },   // para revisar qué pieza suena
+    setVol: function (v) { vol = v; updTrack(); },
+    set: function (o) { var ch = false; for (var k in o) { if (P[k] !== o[k] && (k === 'menu' || k === 'silent')) ch = true; P[k] = o[k]; } if (ch || (ac && trOut && trWant === null && on && !P.silent)) updTrack(); },
     get on() { return on; },
-    toggle: function () { on = !on; try { localStorage.setItem('usc.music', on ? '1' : '0'); } catch (e) {} if (out) out.gain.setTargetAtTime(on ? 0.34 * vol : 0, ac.currentTime, 0.2); }
+    toggle: function () { on = !on; try { localStorage.setItem('usc.music', on ? '1' : '0'); } catch (e) {} updTrack(); }
   };
 })();
 

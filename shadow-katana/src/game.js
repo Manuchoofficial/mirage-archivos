@@ -571,16 +571,17 @@
     // grabación para la repetición del golpe final (últimos ~1,4 s)
     if (this.goldF > 0) this.goldF = Math.max(0, this.goldF - rdt);
     for (var cfi = 0; cfi < this.f.length; cfi++) { var cf0 = this.f[cfi].cuts; if (cf0 && cf0.length) { for (var cci = 0; cci < cf0.length; cci++) cf0[cci].t += rdt; while (cf0.length && cf0[0].t >= 7) cf0.shift(); } }
-    if (this.phase === 'fight' && dt > 0 && !S.noReplay && (this.snapK = (this.snapK || 0) + 1) % 2 === 0) {
+    // también se graba ~1,2 s DESPUÉS del golpe final: la repetición muestra el remate completo (la caída), no solo el impacto
+    if ((this.phase === 'fight' || (this.phase === 'ko' && this.pt < 1.2 && !this.replay && !this.replayDone)) && dt > 0 && !S.noReplay && (this.snapK = (this.snapK || 0) + 1) % 2 === 0) {
       this.snapNow();
     }
   };
   Match.prototype.snapNow = function () {
-    var ft = this.fightT;
+    var ft = this.phase === 'ko' ? this.fightT + 0.001 + (this.pt || 0) : this.fightT;
     {
       this.snaps.push({ t: ft, f: this.f.map(function (f) { return { x: f.x, y: f.y, face: f.face, rot: f.rot, rotPivot: f.rotPivot, pose: D.mixPose(f.pose, f.pose, 0), flash: f.flash,
         trail: f.trail.map(function (q) { return { tx: q.tx, ty: q.ty, mx: q.mx, my: q.my, age: q.age }; }), move: f.move, disarmT: f.disarmT, hp: f.hp, guard: f.guard, spirit: f.spirit, stance: f.stance, onGround: f.onGround }; }) });
-      while (this.snaps.length > 2 && ft - this.snaps[0].t > 1.4) this.snaps.shift();
+      while (this.phase !== 'ko' && this.snaps.length > 2 && ft - this.snaps[0].t > 1.4) this.snaps.shift();   // tras el golpe final no se borra el comienzo
       this.clipTick = (this.clipTick || 0) + 1;
       if (CLIP_OK && D.Portal.name === 'none' && S.gfx > 0 && !this.opts.cinema && !this.opts.online) { this.clipSnaps.push(this.snaps[this.snaps.length - 1]); while (this.clipSnaps.length > 2 && ft - this.clipSnaps[0].t > 10) this.clipSnaps.shift(); }
     }
@@ -1640,7 +1641,7 @@
       saveSettings();
     }
     // repetición del golpe final desde otro ángulo
-    if (!this.replay && !this.replayDone && !S.noReplay && this.pt > 1.9 && this.snaps.length > 8 && this.snaps[this.snaps.length - 1].t - this.snaps[0].t > 0.5) {
+    if (!this.replay && !this.replayDone && !S.noReplay && this.pt > 1.9 && this.pt > 1.25 && this.snaps.length > 8 && this.snaps[this.snaps.length - 1].t - this.snaps[0].t > 0.5) {
       var self = this;
       this.replay = { t: 0, frames: this.snaps.slice(), ghosts: makeGhosts(this) };
       this.barsTarget = 80;
@@ -1655,12 +1656,14 @@
       var skipTap = R.t > 0.4 && I.takeTaps().length > 0;
       if (R.clip && (idx >= R.frames.length - 1 || (R.t > 0.6 && (I.pressed('Escape') || skipTap)))) { this.replay = null; this.barsTarget = 70; endClip(); return; }
       if (R.clip) return;
-      if (idx >= R.frames.length - 1 || (R.t > 0.4 && I.anyKeyPressed()) || skipTap) { this.replay = null; this.replayDone = true; this.replayDoneAt = this.pt; this.barsTarget = 70; this.flash = 0.5; D.Audio.play('shing'); }
+      // al terminar, la última imagen se sostiene 0,8 s (se ve el remate entero) y recién entonces vuelve
+      var endR = idx >= R.frames.length - 1; if (endR) R.hold = (R.hold || 0) + rdt;
+      if ((endR && R.hold > 0.8) || (R.t > 0.4 && I.anyKeyPressed()) || skipTap) { this.replay = null; this.replayDone = true; this.replayDoneAt = this.pt; this.barsTarget = 70; this.flash = 0.5; D.Audio.play('shing'); }
       return;
     }
     var tk = this.pt - (this.replayShift || 0);
     if (tk > 1.6 && this.winner.state !== 'victory' && this.winner.state !== 'dead') { this.winner.setState('victory'); D.Audio.wind(0.3, 1.5); }
-    if (tk > 3.0 && !App.overlay) { openOverlay('result'); }
+    if (tk > 3.0 && !App.overlay && (this.replayDoneAt === undefined || this.pt - this.replayDoneAt > 1.3)) { openOverlay('result'); }   // tras la repetición, un respiro antes de los resultados (no de golpe)
   };
 
   // ---------- dibujo de la partida ----------
@@ -4613,6 +4616,8 @@
     var L0 = [['t', 'Shadow Katana'], ['s', T('UN JUEGO DE DUELOS A LA LUZ DE LA LUNA', 'A GAME OF DUELS BY MOONLIGHT')], ['g'], ['h', T('IDEA Y DIRECCIÓN', 'IDEA AND DIRECTION')], ['n', 'Ale'], ['g'],
       ['h', T('ARTE, CÓDIGO Y MÚSICA', 'ART, CODE AND MUSIC')], ['n', T('hechos a mano, trazo a trazo', 'made by hand, stroke by stroke')], ['g'],
       ['h', T('LOS RIVALES', 'THE RIVALS')], ['n', 'Tetsuo  ·  Sayo  ·  Rin  ·  Kaede'], ['n', 'Kiri & Taro  ·  Yami' + (S.secretWon ? '  ·  Kage' : '')], ['n', 'Hayate  ·  Mai  ·  Daigo'], ['n', T('y 48 espadas en el camino', 'and 48 blades along the road')], ['g'],
+      ['h', T('MÚSICA', 'MUSIC')], ['n', '«Shinrin-Yoku»  ·  Patrick de Arteaga'], ['n', '«Samurai»  ·  Tad'], ['n', 'CC BY 4.0'], ['g'],
+      ['h', T('SONIDOS', 'SOUNDS')], ['n', 'BigSoundBank  ·  Joseph Sardin'], ['n', 'OpenGameArt  ·  artisticdude  ·  StarNinjas'], ['g'],
       ['h', T('Y AKARI', 'AND AKARI')], ['n', T('que aprendió a caminar sola', 'who learned to walk alone')], ['g'], ['g'], ['t', T('Gracias por jugar', 'Thank you for playing')]];
     var y = H + 20 - Math.min(CRED.t * 38, CRED.stop || 1e9);
     L0.forEach(function (l) {

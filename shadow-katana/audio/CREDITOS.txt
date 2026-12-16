@@ -1,0 +1,17 @@
+SHADOW KATANA — CRÉDITOS DE AUDIO
+Todo el audio son grabaciones reales; el único sonido generado por código es el viento.
+
+MÚSICA (CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/)
+- m_menu.mp3: «Shinrin-Yoku», Patrick de Arteaga — https://patrickdearteaga.com
+  Fuente: https://opengameart.org/content/shinrin-yoku
+- m_fight.mp3: «Samurai», Tad — https://opengameart.org/users/tad
+  Fuente: https://opengameart.org/content/samurai
+  Cambios: pasadas a mono, volumen nivelado y comprimidas a MP3 de 56 kbps.
+
+EFECTOS (CC0 — dominio público)
+- swL*, swH*: «Swishes Sound Pack», artisticdude — https://opengameart.org/content/swishes-sound-pack
+- clash*: «20 Sword Sound Effects», StarNinjas — https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+- shing*, cloth*, ring1, wood1: «RPG Sound Pack», artisticdude — https://opengameart.org/content/rpg-sound-pack
+- punch*, fall*, step*, thunder1, drum1, breath1: Joseph Sardin, BigSoundBank — https://bigsoundbank.com
+- heart1 (DenisChardonnet), bell1 (GlaneurDeSons): BigSoundBank — https://bigsoundbank.com
+- amb_rain, amb_crickets, amb_fire: BigSoundBank — https://bigsoundbank.com
