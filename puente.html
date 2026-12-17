@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>puente</title>
+<script>
+addEventListener('message',async e=>{const d=e.data||{};if(!d.url)return;try{const b=await(await fetch(d.url,{cache:'no-store'})).arrayBuffer();e.source.postMessage({id:d.id,buf:b},'*',[b]);}catch(err){e.source.postMessage({id:d.id,err:String(err)},'*');}});
+parent.postMessage({puente:'listo'},'*');
+</script>
